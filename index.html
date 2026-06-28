@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proxmox-Härtung · Pod 3 – Lernumgebung</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='14' font-size='14'%3E%F0%9F%9B%A1%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#1c2430; --muted:#4a5568;
+  --pri:#1f5fbf; --pri-d:#16407f; --acc:#1f8a4c; --acc-d:#15663a;
+  --warn:#9a6700; --danger:#b42318; --line:#d5dbe6;
+  --code-bg:#0d2030; --code-ink:#e7f0f7; --code-acc:#7fd0ff;
+  --shadow:0 2px 10px rgba(20,40,80,.08); --radius:14px;
+  --win:#1f5fbf; --mac:#5b3fa0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg); color:var(--ink); line-height:1.6; min-height:100vh;
+  font-size:17px;
+}
+.skip{position:absolute;left:-999px;top:auto}
+.skip:focus{position:fixed;left:12px;top:12px;z-index:999;background:var(--pri);color:#fff;padding:10px 16px;border-radius:8px}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px 80px}
+
+/* Header */
+header.app{position:sticky;top:0;z-index:40;background:linear-gradient(135deg,var(--pri-d),var(--pri));color:#fff;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.head-in{max-width:960px;margin:0 auto;padding:12px 18px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.head-in h1{font-size:1.12rem;margin:0;flex:1 1 240px;line-height:1.25}
+.head-in .sub{font-size:.82rem;opacity:.92;display:block;font-weight:400}
+.toggles{display:flex;gap:8px;flex-wrap:wrap}
+.tg{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;
+  padding:6px 12px;font-size:.82rem;cursor:pointer;font-weight:600}
+.tg[aria-pressed="true"]{background:#fff;color:var(--pri-d)}
+.progress-shell{height:7px;background:rgba(255,255,255,.25);border-radius:0}
+.progress-bar{height:100%;background:#ffd54a;width:0;transition:width .35s ease;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+/* Cards & sections */
+.phase{display:none;animation:fade .35s ease}
+.phase.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px 26px;margin:22px 0;box-shadow:var(--shadow)}
+.card h2{margin:.1em 0 .5em;font-size:1.5rem;line-height:1.2}
+.card h3{margin:1.2em 0 .5em;font-size:1.15rem}
+.card h2:first-child,.card h3:first-child{margin-top:0}
+.lead{color:var(--muted);font-size:1.02rem}
+.eyebrow{display:inline-block;font-size:.74rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--pri-d);background:#e7eefb;padding:4px 10px;border-radius:999px;margin-bottom:8px}
+.muted{color:var(--muted)}
+.pillrow{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.pill{background:#eef2f9;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.86rem;font-weight:600}
+
+/* Buttons */
+.btn{font:inherit;font-weight:700;cursor:pointer;border-radius:10px;padding:11px 20px;border:1px solid transparent;
+  background:var(--pri);color:#fff;min-height:44px}
+.btn:hover{background:var(--pri-d)}
+.btn.ghost{background:#fff;color:var(--pri-d);border-color:var(--pri)}
+.btn.sec{background:#eef2f9;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.spacer{flex:1}
+a.btn{display:inline-block;text-decoration:none}
+
+/* Code blocks */
+.code{position:relative;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:14px 16px;margin:12px 0;
+  font-family:ui-monospace,"Cascadia Code","Consolas",monospace;font-size:.86rem;overflow-x:auto;white-space:pre;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.code .cp{position:absolute;top:8px;right:8px}
+.copybtn{font:inherit;font-size:.74rem;font-weight:700;background:#1d3b54;color:#cfe8ff;border:1px solid #366089;
+  border-radius:7px;padding:5px 10px;cursor:pointer;min-height:32px}
+.copybtn:hover{background:#27516f}
+.cmdtext{display:block;white-space:pre;padding-right:88px}
+.filled{background:var(--acc);color:#fff;border-radius:4px;padding:0 5px;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ph{color:#ffce6b}
+kbd{background:#eef2f9;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:.85em;font-family:ui-monospace,monospace}
+code.inl{background:#eef2f9;border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-family:ui-monospace,monospace;font-size:.9em}
+
+/* Callouts */
+.note{border-left:5px solid var(--pri);background:#eef4fc;border-radius:0 10px 10px 0;padding:12px 16px;margin:14px 0}
+.note.warn{border-color:var(--warn);background:#fdf6e7}
+.note.danger{border-color:var(--danger);background:#fcecea}
+.note.ok{border-color:var(--acc);background:#e9f6ee}
+.note b{display:block;margin-bottom:2px}
+
+/* Glossary terms */
+.term{border-bottom:2px dotted var(--pri);cursor:help;font-weight:600}
+.info{border:0;border-radius:50%;background:var(--pri);color:#fff;font-style:normal;font-weight:700;font-size:.72rem;width:19px;height:19px;line-height:19px;display:inline-block;text-align:center;cursor:help;vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* JS-erforderlich-Banner (nur sichtbar, wenn JS nicht läuft, z. B. in einer Dateivorschau) */
+#jswarn{background:#fdf3df;border-bottom:2px solid #9a6700;color:#7a5200;padding:11px 16px;text-align:center;font-size:.92rem;line-height:1.4}
+
+/* Differentiation: basics blocks */
+.basics{border:1px dashed var(--pri);background:#f3f8ff;border-radius:10px;padding:6px 16px;margin:12px 0}
+.basics summary{cursor:pointer;font-weight:700;color:var(--pri-d);padding:8px 0}
+body[data-basics="off"] .basics{display:none}
+.deep-box{border:1px solid var(--line);border-left:5px solid var(--mac);background:#f6f3fc;border-radius:0 10px 10px 0;padding:14px 16px;margin:14px 0}
+.deep-title{margin:.1em 0 .7em;font-weight:700;color:var(--mac)}
+
+/* Platform tabs */
+.ptabs{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:6px 0}
+.ptab{font:inherit;font-weight:700;border:0;background:#fff;padding:9px 18px;cursor:pointer;min-height:44px}
+.ptab[aria-pressed="true"]{color:#fff}
+.ptab.win[aria-pressed="true"]{background:var(--win)}
+.ptab.mac[aria-pressed="true"]{background:var(--mac)}
+body[data-os="win"] .only-mac{display:none}
+body[data-os="mac"] .only-win{display:none}
+
+/* SVG figures */
+figure{margin:16px 0;text-align:center}
+figure svg{max-width:100%;height:auto}
+figcaption{font-size:.84rem;color:var(--muted);margin-top:6px}
+.shot-ph{border:2px dashed var(--line);border-radius:10px;background:#f0f3f8;padding:22px;text-align:center;color:var(--muted);font-size:.9rem;margin:14px 0}
+
+/* Quiz generic */
+.quiz{margin-top:10px}
+.q-options{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.opt{font:inherit;text-align:left;background:#fff;border:2px solid var(--line);border-radius:10px;padding:12px 16px;cursor:pointer;min-height:44px}
+.opt:hover{border-color:var(--pri)}
+.opt[aria-pressed="true"]{border-color:var(--pri);background:#eef4fc}
+.opt.correct{border-color:var(--acc);background:#e9f6ee}
+.opt.wrong{border-color:var(--danger);background:#fcecea}
+.feedback{margin-top:10px;padding:10px 14px;border-radius:10px;min-height:0;font-weight:600}
+.feedback.ok{background:#e9f6ee;color:var(--acc-d)}
+.feedback.no{background:#fcecea;color:var(--danger)}
+.feedback.hint{background:#fdf6e7;color:var(--warn)}
+.attempts{font-size:.82rem;color:var(--muted);margin-top:6px}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--line);margin-right:4px}
+.dot.used{background:var(--danger)}
+
+/* Order / sortable */
+.sortlist{list-style:none;padding:0;margin:12px 0;display:flex;flex-direction:column;gap:8px}
+.sortitem{background:#fff;border:2px solid var(--line);border-radius:10px;padding:8px 10px 8px 14px;display:flex;align-items:center;gap:12px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.sortitem:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.sortitem.grab{border-color:var(--pri);background:#eef4fc}
+.sortitem .grip{font-weight:700;color:var(--muted);font-size:1.1rem}
+.sortitem .txt{flex:1}
+.movebtns{display:flex;flex-direction:column;gap:4px;margin-left:auto;flex:0 0 auto}
+.movebtn{font:inherit;line-height:1;width:40px;height:26px;border:1px solid var(--line);background:#eef2f9;border-radius:7px;cursor:pointer;color:var(--pri-d);font-weight:700}
+.movebtn:hover{background:#dfe7f5;border-color:var(--pri)}
+.movebtn:disabled{opacity:.35;cursor:not-allowed}
+.sortitem .ord{flex:0 0 28px;height:28px;border-radius:50%;background:#eef2f9;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem}
+.sortitem.ok{border-color:var(--acc);background:#e9f6ee}
+.sortitem.bad{border-color:var(--danger);background:#fcecea}
+
+/* Matching */
+.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:12px}
+.match-col h4{margin:.2em 0 .6em;font-size:.95rem}
+.mitem{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer;min-height:44px;font:inherit}
+.mitem:hover{border-color:var(--pri)}
+.mitem[aria-pressed="true"]{border-color:var(--pri);background:#dbe7fb;box-shadow:0 0 0 2px var(--pri) inset}
+.mitem.done{border-color:var(--acc);background:#e9f6ee;cursor:default}
+.mitem.wrong{border-color:var(--danger);background:#fcecea}
+.match-hint{background:#eef4fc;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:.9rem;margin:6px 0 4px}
+.mitem .tag{display:inline-block;font-size:.72rem;font-weight:700;background:#eef2f9;border-radius:6px;padding:1px 7px;margin-left:6px}
+
+/* Watchdog sim */
+.wd{border:1px solid var(--line);border-radius:12px;padding:18px;background:#fbfcff;margin-top:12px}
+.wd-screen{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:14px;font-family:ui-monospace,monospace;font-size:.85rem;min-height:96px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wd-count{font-size:2rem;font-weight:800;letter-spacing:.02em}
+.wd-bar{height:12px;background:#e6ebf3;border-radius:999px;overflow:hidden;margin:12px 0}
+.wd-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--acc),#ffd54a,var(--danger));transition:width .2s linear}
+.wd-state{font-weight:700;margin-top:8px}
+
+/* Companion checklist */
+.steps{list-style:none;padding:0;margin:14px 0;counter-reset:st}
+.step{border:1px solid var(--line);border-radius:12px;margin-bottom:12px;background:#fff;overflow:hidden}
+.step-head{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;font-weight:700}
+.step-head .ck{flex:0 0 26px;height:26px;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:1rem}
+.step.done .step-head .ck{background:var(--acc);border-color:var(--acc);color:#fff}
+.step.done .step-head{color:var(--acc-d)}
+.step-body{padding:0 16px 16px;display:none}
+.step.open .step-body{display:block}
+.gate{background:#fdf6e7;border:1px solid #e8d49a;border-radius:10px;padding:10px 14px;margin-top:10px;font-size:.92rem}
+.memo{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}
+.memo label{font-size:.84rem;font-weight:600;display:flex;flex-direction:column;gap:3px}
+.memo input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;min-width:150px}
+
+/* Sicherung */
+#sicherung .card{border-top:5px solid var(--acc)}
+.sic-task{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0;background:#fff}
+.sic-task h3{margin-top:0}
+textarea.free{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-height:80px;resize:vertical}
+.result-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.92rem}
+.result-table th,.result-table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.result-table thead th{background:#eef2f9}
+.badge{font-weight:700}
+.badge.y{color:var(--acc-d)}
+.badge.n{color:var(--danger)}
+
+/* Footer / media list */
+footer.app{margin-top:30px;border-top:1px solid var(--line);padding:18px;font-size:.84rem;color:var(--muted);max-width:960px;margin-left:auto;margin-right:auto}
+footer.app a{color:var(--pri-d);font-weight:600}
+.medialist{list-style:none;padding:0;margin:8px 0}
+.medialist li{padding:8px 0;border-bottom:1px dashed var(--line)}
+.video-card{display:flex;gap:14px;align-items:center;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:box-shadow .15s,border-color .15s,transform .15s}
+.video-card:hover,.video-card:focus-visible{border-color:var(--mac);box-shadow:var(--shadow);transform:translateY(-1px)}
+.vc-play{flex:0 0 46px;height:46px;border-radius:50%;background:var(--mac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.25rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.vc-body{display:flex;flex-direction:column;gap:2px}
+.vc-title{font-weight:700;color:var(--ink)}
+.vc-meta{font-size:.82rem;color:var(--muted)}
+.vc-cta{margin-top:5px;font-weight:700;color:var(--mac)}
+.vc-cta .ext{font-size:.95em}
+.media-badge{display:inline-block;font-size:.72rem;font-weight:700;background:#fdf6e7;color:var(--warn);border:1px solid #e8d49a;border-radius:6px;padding:1px 8px;margin-left:6px}
+
+/* Nav dots */
+.navdots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:18px 0 0}
+.navdot{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;color:var(--muted);min-height:34px}
+.navdot[aria-current="true"]{background:var(--pri);color:#fff;border-color:var(--pri)}
+.navdot.done{border-color:var(--acc);color:var(--acc-d)}
+
+@media (max-width:680px){
+  .match-grid{grid-template-columns:1fr}
+  body{font-size:16px}
+  .card{padding:18px 16px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+
+/* ===== PRINT (Sicherungs-Lernzettel) ===== */
+#printDocument{display:none}
+@media print{
+  @page{size:A4 portrait;margin:20mm 15mm 15mm 25mm}
+  body>*:not(#printDocument){display:none!important}
+  .no-print{display:none!important}
+  html,body{min-height:0!important;height:auto!important;background:#fff!important}
+  #printDocument{display:block!important;position:static;box-sizing:border-box;width:100%;color:#1a1a1a;
+    font-family:inherit;font-size:10.5pt;line-height:1.35;column-count:1}
+  .print-header{background:#16407f;color:#fff;border-radius:10px;padding:12px 16px;margin-bottom:10px;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-header h1{font-size:15pt;margin:0 0 3px;line-height:1.15}
+  .print-header .print-meta{font-size:9pt;opacity:.95}
+  .print-name{margin:4px 0 12px;font-size:9.5pt}
+  .print-section{break-inside:avoid;page-break-inside:avoid;margin:0 0 10px}
+  .print-section h2{font-size:11.5pt;color:#16407f;margin:0 0 6px;padding-bottom:4px;border-bottom:1.5px solid #ccc}
+  .print-row{display:flex;gap:8px;padding:2px 0;border-bottom:1px dotted #ddd}
+  .print-row:last-child{border-bottom:none}
+  .print-label{flex:0 0 42%;font-weight:700}
+  .print-value{flex:1}
+  .print-block{padding:3px 0 2px}
+  .print-block-label{display:block;font-weight:700;margin:4px 0 3px}
+  .print-block ul{margin:0;padding-left:18px}
+  .print-block ul li{padding:1px 0}
+  .print-quote{margin:2px 0;border-left:3px solid #16407f;padding:5px 9px;font-style:italic;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-table{width:100%;border-collapse:collapse;table-layout:fixed;word-wrap:break-word;font-size:8.5pt}
+  .print-table th,.print-table td{border:1px solid #bbb;padding:3px 5px;text-align:left;vertical-align:top}
+  .print-table thead th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-footer{margin-top:10px;padding-top:7px;border-top:1.5px dashed #999;text-align:center;font-size:8pt;break-inside:avoid}
+}
+</style>
+</head>
+<body data-basics="on" data-os="win">
+<a href="#main" class="skip">Zum Inhalt springen</a>
+<div id="jswarn" role="alert">⚠️ Diese Lernumgebung benötigt <b>JavaScript</b>. Wenn nichts anklickbar ist, öffne die Datei bitte in <b>Safari</b> oder <b>Chrome</b> – nicht in der WhatsApp- oder Dateivorschau (dort läuft kein JavaScript). Auf dem iPhone: Teilen-Symbol → „In Safari öffnen".</div>
+<noscript><div style="background:#fcecea;color:#b42318;padding:11px 16px;text-align:center;font-weight:600">JavaScript ist deaktiviert – bitte in Safari/Chrome mit aktiviertem JavaScript öffnen.</div></noscript>
+
+<header class="app">
+  <div class="head-in">
+    <h1>🛡️ Proxmox-Härtung · Pod 3
+      <span class="sub">Vom Client-Key bis zur aktiven Firewall</span>
+    </h1>
+    <div class="toggles">
+      <button class="tg" id="tgBasics" aria-pressed="true" title="Erklärt Fachbegriffe und zeigt Grundlagen-Boxen">📘 Grundlagen: an</button>
+    </div>
+  </div>
+  <div class="progress-shell" role="progressbar" aria-label="Lernfortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="prog">
+    <div class="progress-bar" id="progBar"></div>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+<!-- ============ START ============ -->
+<section class="phase active" id="start" aria-labelledby="start-h" tabindex="-1">
+  <div class="card">
+    <span class="eyebrow">Start</span>
+    <h2 id="start-h">Was heißt „einen Server härten"?</h2>
+    <p class="lead">Härten = einen Server so absichern, dass nur du reinkommst – und Angreifer aus dem Internet draußen bleiben. Diese Lernumgebung erklärt die Härtung eines <span class="term" data-def="Proxmox VE: freie Software, um auf einem PC mehrere virtuelle Maschinen und Container zu betreiben (ein „Mini-Rechenzentrum“ zu Hause).">Proxmox</span>-Hosts Schritt für Schritt.</p>
+
+    <h3>Die fünf Bausteine</h3>
+    <div class="pillrow">
+      <span class="pill">🔑 SSH nur per Schlüssel</span>
+      <span class="pill">👑 root nur per Schlüssel</span>
+      <span class="pill">📦 Container-Passwort aus</span>
+      <span class="pill">🧱 Firewall aktiv</span>
+      <span class="pill">🚨 Fail2Ban aktiv</span>
+    </div>
+
+    <figure aria-hidden="false">
+      <svg viewBox="0 0 720 120" role="img" aria-label="Ablauf: Client-Schlüssel, dann Host härten, Container, Fail2Ban, Firewall, Endkontrolle">
+        <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#1f5fbf"/></marker></defs>
+        <g font-family="system-ui" font-size="13" text-anchor="middle">
+          <rect x="8" y="40" width="108" height="40" rx="9" fill="#e7eefb" stroke="#1f5fbf"/><text x="62" y="65">A · Client-Key</text>
+          <rect x="140" y="40" width="96" height="40" rx="9" fill="#e7eefb" stroke="#1f5fbf"/><text x="188" y="65">B0/B1 Host</text>
+          <rect x="260" y="40" width="96" height="40" rx="9" fill="#e7eefb" stroke="#1f5fbf"/><text x="308" y="65">B2 Container</text>
+          <rect x="380" y="40" width="96" height="40" rx="9" fill="#e7eefb" stroke="#1f5fbf"/><text x="428" y="65">B3 Fail2Ban</text>
+          <rect x="500" y="40" width="104" height="40" rx="9" fill="#fdf3df" stroke="#9a6700"/><text x="552" y="65">B4 Firewall</text>
+          <rect x="628" y="40" width="84" height="40" rx="9" fill="#e9f6ee" stroke="#1f8a4c"/><text x="670" y="65">B5 Check</text>
+          <line x1="116" y1="60" x2="138" y2="60" stroke="#1f5fbf" marker-end="url(#ar)"/>
+          <line x1="236" y1="60" x2="258" y2="60" stroke="#1f5fbf" marker-end="url(#ar)"/>
+          <line x1="356" y1="60" x2="378" y2="60" stroke="#1f5fbf" marker-end="url(#ar)"/>
+          <line x1="476" y1="60" x2="498" y2="60" stroke="#1f5fbf" marker-end="url(#ar)"/>
+          <line x1="604" y1="60" x2="626" y2="60" stroke="#1f5fbf" marker-end="url(#ar)"/>
+        </g>
+      </svg>
+      <figcaption>Der rote Faden dieser Einheit – in dieser Reihenfolge.</figcaption>
+    </figure>
+
+    <div class="note ok"><b>Zwei Wege durch die Einheit</b>
+      <strong>Verstehen</strong> (empfohlen zum Start): du lernst das Warum und die richtige Reihenfolge – ohne echtes System.
+      <strong>Mitmachen</strong>: eine Begleit-Checkliste, wenn du es an deinem echten Proxmox nachbaust.</div>
+
+    <div class="btn-row">
+      <button class="btn" data-go="m1">▶ Verstehen starten</button>
+      <button class="btn ghost" data-go="mitmachen">🛠️ Direkt zum Mitmachen-Begleiter</button>
+    </div>
+    <div class="note warn" style="margin-top:18px"><b>⚠️ Wichtigste Regel der ganzen Einheit</b>
+      Erst den Schlüssel einrichten und testen – <u>dann</u> das Passwort abschalten. Andersherum sperrst du dich aus.</div>
+  </div>
+  <div class="navdots" id="navdots"></div>
+</section>
+
+<!-- ============ M1 PRINZIP ============ -->
+<section class="phase" id="m1" aria-labelledby="m1-h" tabindex="-1">
+  <div class="card">
+    <span class="eyebrow">Modul 1 · Prinzip</span>
+    <h2 id="m1-h">Schlüssel statt Passwort – und die eiserne Reihenfolge</h2>
+    <p>Ein <span class="term" data-def="SSH (Secure Shell): verschlüsselte Fernverbindung zu einem Server über die Kommandozeile.">SSH</span>-Schlüsselpaar besteht aus zwei Teilen: einem <b>privaten</b> Schlüssel (bleibt geheim auf deinem PC) und einem <b>öffentlichen</b> Schlüssel (kommt auf den Server). Nur wer den privaten Teil hat, darf rein – das ist deutlich sicherer als ein Passwort, das man raten kann.</p>
+
+    <figure>
+      <svg viewBox="0 0 640 170" role="img" aria-label="Der private Schlüssel bleibt auf dem Client, der öffentliche Schlüssel liegt auf dem Server. Nur das passende Paar öffnet die Verbindung.">
+        <g font-family="system-ui" font-size="13" text-anchor="middle">
+          <rect x="20" y="40" width="180" height="90" rx="12" fill="#e7eefb" stroke="#1f5fbf"/>
+          <text x="110" y="66" font-weight="700">Dein PC (Client)</text>
+          <text x="110" y="92">🔒 privater Schlüssel</text>
+          <text x="110" y="112" font-size="11" fill="#4a5568">bleibt geheim</text>
+          <rect x="440" y="40" width="180" height="90" rx="12" fill="#e9f6ee" stroke="#1f8a4c"/>
+          <text x="530" y="66" font-weight="700">Proxmox (Server)</text>
+          <text x="530" y="92">🔓 öffentlicher Schlüssel</text>
+          <text x="530" y="112" font-size="11" fill="#4a5568">darf jeder sehen</text>
+          <line x1="200" y1="85" x2="438" y2="85" stroke="#16407f" stroke-width="2"/>
+          <text x="320" y="74" font-weight="700">nur passendes Paar</text>
+          <text x="320" y="104">öffnet die Tür ✔</text>
+        </g>
+      </svg>
+      <figcaption>Asymmetrische Verschlüsselung: privat bleibt zu Hause, öffentlich darf auf den Server.</figcaption>
+    </figure>
+
+    <details class="basics"><summary>📘 Grundlagen: Warum ist ein Schlüssel sicherer als ein Passwort?</summary>
+      <p>Ein Passwort ist ein kurzes Geheimnis, das Angreifer millionenfach durchprobieren können (Brute-Force). Ein privater Schlüssel ist eine riesige, praktisch nicht erratbare Zahl – und er verlässt deinen PC nie. Selbst wenn jemand den öffentlichen Teil auf dem Server klaut, kann er damit nichts anfangen.</p>
+    </details>
+
+    <div class="deep-box">
+      <p class="deep-title">🔬 Vertiefung (freiwillig): Wie funktioniert Verschlüsselung überhaupt?</p>
+      <a class="video-card" href="https://lkk.edupool.de/@/RM495HTY" target="_blank" rel="noopener noreferrer">
+        <!-- HIER LINK ANPASSEN: EduPool-Link RM495HTY, befristet verfügbar (ca. 14 Tage). Nach Ablauf neuen Link eintragen. -->
+        <span class="vc-play" aria-hidden="true">▶</span>
+        <span class="vc-body">
+          <span class="vc-title">Kryptologie – Verschlüsselung verstehen <span class="media-badge">zeitlich begrenzt</span></span>
+          <span class="vc-meta">Erklärvideo · EduPool · Signatur RM495HTY · öffnet in neuem Tab</span>
+          <span class="vc-cta">▶ Video ansehen <span class="ext" aria-hidden="true">↗</span></span>
+        </span>
+      </a>
+    </div>
+
+    <div class="note danger"><b>🔑 Die eiserne Regel</b>
+      Erst Schlüssel einrichten <b>und testen</b> → dann Passwort-Login abschalten. Nie umgekehrt.</div>
+    <div class="note"><b>🆘 Dein Notfallzugang</b>
+      Selbst wenn SSH oder Firewall klemmen: Über die Proxmox-Weboberfläche
+      <code class="inl">https://&lt;PROXMOX-IP&gt;:8006</code> → Console (<span class="term" data-def="NoVNC: eine Bildschirm-Konsole direkt im Browser, die unabhängig von SSH funktioniert – wie ein Monitor am Server.">NoVNC</span>) kommst du immer rein.</div>
+
+    <h3>Mini-Aufgabe: Bring die Etappen in die richtige Reihenfolge</h3>
+    <p class="muted">Bring die Karten in die sichere Reihenfolge – am einfachsten mit den <b>▲/▼-Knöpfen</b>. Alternativ ziehen, oder per Tastatur: Fokus mit <kbd>Tab</kbd>, anheben mit <kbd>Leertaste</kbd>, bewegen mit <kbd>↑</kbd>/<kbd>↓</kbd>, ablegen mit <kbd>Leertaste</kbd>.</p>
+    <div id="orderM1" class="quiz" data-order></div>
+  </div>
+  <nav class="navrow btn-row no-print"><button class="btn sec" data-go="start">◀ Zurück</button><span class="spacer"></span><button class="btn" data-go="m2">Weiter ▶</button></nav>
+</section>
+
+<!-- ============ M2 CLIENT-KEY ============ -->
+<section class="phase" id="m2" aria-labelledby="m2-h" tabindex="-1">
+  <div class="card">
+    <span class="eyebrow">Modul 2 · Teil A</span>
+    <h2 id="m2-h">Client einrichten: Schlüssel erzeugen &amp; übertragen</h2>
+    <p>Dieser Teil läuft auf <b>deinem Arbeitsrechner</b>. Er unterscheidet sich je nach Betriebssystem – wähle deins:</p>
+    <div class="ptabs" role="group" aria-label="Betriebssystem wählen">
+      <button class="ptab win" data-os="win" aria-pressed="true">🪟 Windows</button>
+      <button class="ptab mac" data-os="mac" aria-pressed="false">🍎 macOS</button>
+    </div>
+
+    <h3>A1 – Schlüsselpaar erzeugen (ed25519)</h3>
+    <p>Beide Systeme nutzen denselben Befehl. <span class="term" data-def="ed25519: ein modernes, schnelles und sehr sicheres Schlüsselverfahren – heute Standard statt des älteren RSA.">ed25519</span> ist der moderne Standard.</p>
+    <div class="code"><span class="cp"><button class="copybtn" data-copy>Kopieren</button></span>ssh-keygen -t ed25519 -C "pod3-admin"</div>
+    <p class="muted only-win">Drei Mal <kbd>Enter</kbd> (Standardpfad <code class="inl">C:\Users\&lt;DU&gt;\.ssh\id_ed25519</code>, Passphrase optional aber empfohlen).</p>
+    <p class="muted only-mac">Drei Mal <kbd>Enter</kbd> (Standardpfad <code class="inl">~/.ssh/id_ed25519</code>, Passphrase optional aber empfohlen).</p>
+
+    <h3>A2 – Öffentlichen Schlüssel auf den Host kopieren</h3>
+    <div class="only-win">
+      <p class="muted">Windows hat kein <code class="inl">ssh-copy-id</code> – daher per Pipe:</p>
+      <div class="code"><span class="cp"><button class="copybtn" data-copy>Kopieren</button></span>Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub | ssh root@&lt;PROXMOX-IP&gt; "mkdir -p ~/.ssh &amp;&amp; chmod 700 ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys &amp;&amp; chmod 600 ~/.ssh/authorized_keys"</div>
+    </div>
+    <div class="only-mac">
+      <p class="muted">macOS hat <code class="inl">ssh-copy-id</code> – ein Befehl genügt:</p>
+      <div class="code"><span class="cp"><button class="copybtn" data-copy>Kopieren</button></span>ssh-copy-id root@&lt;PROXMOX-IP&gt;</div>
+    </div>
+    <p class="muted">→ einmalig noch mit root-Passwort anmelden.</p>
+
+    <h3>A3 – Komfort-Alias anlegen</h3>
+    <p class="muted only-win">Datei <code class="inl">C:\Users\&lt;DU&gt;\.ssh\config</code>:</p>
+    <p class="muted only-mac">Datei <code class="inl">~/.ssh/config</code>:</p>
+    <div class="code"><span class="cp"><button class="copybtn" data-copy>Kopieren</button></span>Host proxmox
+    HostName &lt;PROXMOX-IP&gt;
+    User root
+    IdentityFile ~/.ssh/id_ed25519</div>
+
+    <h3>A4 – Test (darf <u>nicht</u> mehr nach Passwort fragen)</h3>
+    <div class="code"><span class="cp"><button class="copybtn" data-copy>Kopieren</button></span>ssh proxmox "hostname; whoami"</div>
+    <div class="note danger"><b>Stopp-Regel</b>Klappt das ohne Passwort → weiter mit Teil B. Wenn nicht: <b>nicht</b> weitermachen – sonst Aussperrgefahr.</div>
+
+    <h3>Mini-Aufgabe: Welcher Befehl gehört wohin?</h3>
+    <div id="matchM2" class="quiz" data-match></div>
+
+    <h3>Entscheidung</h3>
+    <div id="scnM2" class="quiz" data-single></div>
+  </div>
+  <nav class="navrow btn-row no-print"><button class="btn sec" data-go="m1">◀ Zurück</button><span class="spacer"></span><button class="btn" data-go="m3">Weiter ▶</button></nav>
+</section>
+
+<!-- ============ M3 HOST ============ -->
+<section class="phase" id="m3" aria-labelledby="m3-h" tabindex="-1">
+  <div class="card">
+    <span class="eyebrow">Modul 3 · Teil B0/B1</span>
+    <h2 id="m3-h">Host härten: SSH auf „nur Schlüssel"</h2>
+    <p>Ab hier alles <b>auf dem Proxmox-Host</b> (verbinden mit <code class="inl">ssh proxmox</code>). Erst Bestandsaufnahme, dann Härtung.</p>
+
+    <h3>B1 – Härtung per Drop-in</h3>
+    <p class="muted">Ein <span class="term" data-def="Drop-in: eine kleine Zusatz-Konfigurationsdatei. Sie ergänzt die Hauptkonfiguration, ohne sie zu überschreiben – leicht rückgängig zu machen.">Drop-in</span> ändert die SSH-Einstellungen, ohne die Hauptdatei anzufassen:</p>
+    <div class="code"><span class="cp"><button class="copybtn" data-copy>Kopieren</button></span>cat &gt; /etc/ssh/sshd_config.d/10-hardening.conf &lt;&lt;'CONF'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+CONF
+sshd -t &amp;&amp; (systemctl reload ssh 2&gt;/dev/null || systemctl reload sshd)</div>
+    <div class="note ok"><b>Nach dem Umschalten</b>Aus einem <b>neuen</b> Terminal testen, dass du noch reinkommst: <code class="inl">ssh proxmox "echo OK; whoami"</code>. Erst wenn das klappt, weiter.</div>
+
+    <h3>Mini-Aufgabe: Welche Einstellung bewirkt was?</h3>
+    <div id="matchM3" class="quiz" data-match></div>
+  </div>
+  <nav class="navrow btn-row no-print"><button class="btn sec" data-go="m2">◀ Zurück</button><span class="spacer"></span><button class="btn" data-go="m4">Weiter ▶</button></nav>
+</section>
+
+<!-- ============ M4 CONTAINER ============ -->
+<section class="phase" id="m4" aria-labelledby="m4-h" tabindex="-1">
+  <div class="card">
+    <span class="eyebrow">Modul 4 · Teil B2</span>
+    <h2 id="m4-h">Container härten – mit Sicherheitsnetz</h2>
+    <p>Auch in den <span class="term" data-def="Container (LXC): leichtgewichtige, voneinander getrennte Mini-Systeme auf dem Host – z. B. je eine Web-App pro Container.">Containern</span> wird der Passwort-Login abgeschaltet. Wichtig ist der Rückweg:</p>
+    <div class="note ok"><b>📦 Dein Rückweg</b>Container sind vom Host <b>immer</b> über <code class="inl">pct exec</code> / <code class="inl">pct enter</code> erreichbar – auch ohne Container-SSH. Du sperrst dich hier also nicht aus.</div>
+    <div class="code"><span class="cp"><button class="copybtn" data-copy>Kopieren</button></span>for id in $(pct list | awk 'NR&gt;1{print $1}'); do
+  pct exec $id -- sh -c 'printf "PasswordAuthentication no\nKbdInteractiveAuthentication no\n" &gt; /etc/ssh/sshd_config.d/10-hardening.conf
+     (systemctl restart ssh 2&gt;/dev/null || systemctl restart sshd 2&gt;/dev/null)'
+done</div>
+    <h3>Mini-Aufgabe</h3>
+    <div id="scnM4" class="quiz" data-single></div>
+  </div>
+  <nav class="navrow btn-row no-print"><button class="btn sec" data-go="m3">◀ Zurück</button><span class="spacer"></span><button class="btn" data-go="m5">Weiter ▶</button></nav>
+</section>
+
+<!-- ============ M5 FAIL2BAN ============ -->
+<section class="phase" id="m5" aria-labelledby="m5-h" tabindex="-1">
+  <div class="card">
+    <span class="eyebrow">Modul 5 · Teil B3</span>
+    <h2 id="m5-h">Fail2Ban – der automatische Türsteher</h2>
+    <p><span class="term" data-def="Fail2Ban: ein Wächter, der Logdateien beobachtet und IP-Adressen nach zu vielen Fehlversuchen automatisch zeitweise sperrt.">Fail2Ban</span> beobachtet die Login-Versuche und sperrt eine IP nach zu vielen Fehlschlägen automatisch für eine Weile.</p>
+    <figure>
+      <svg viewBox="0 0 620 120" role="img" aria-label="Nach drei Fehlversuchen sperrt Fail2Ban die IP-Adresse für 600 Sekunden.">
+        <g font-family="system-ui" font-size="13" text-anchor="middle">
+          <rect x="14" y="40" width="150" height="44" rx="9" fill="#fcecea" stroke="#b42318"/><text x="89" y="67">3× falsch ✘</text>
+          <rect x="235" y="40" width="150" height="44" rx="9" fill="#fdf3df" stroke="#9a6700"/><text x="310" y="60">Fail2Ban</text><text x="310" y="76" font-size="11">erkennt Muster</text>
+          <rect x="456" y="40" width="150" height="44" rx="9" fill="#e9f6ee" stroke="#1f8a4c"/><text x="531" y="60">IP gesperrt</text><text x="531" y="76" font-size="11">600 s Bann</text>
+          <line x1="164" y1="62" x2="233" y2="62" stroke="#16407f" stroke-width="2"/>
+          <line x1="385" y1="62" x2="454" y2="62" stroke="#16407f" stroke-width="2"/>
+        </g>
+      </svg>
+    </figure>
+    <p class="muted">Zwei Jails: <code class="inl">[sshd]</code> (Port 22) und <code class="inl">[proxmox]</code> (Web-Login, Port 8006), jeweils <code class="inl">maxretry = 3</code>, <code class="inl">bantime = 600</code>.</p>
+    <h3>Mini-Aufgabe</h3>
+    <div id="matchM5" class="quiz" data-match></div>
+  </div>
+  <nav class="navrow btn-row no-print"><button class="btn sec" data-go="m4">◀ Zurück</button><span class="spacer"></span><button class="btn" data-go="m6">Weiter ▶</button></nav>
+</section>
+
+<!-- ============ M6 FIREWALL + WATCHDOG ============ -->
+<section class="phase" id="m6" aria-labelledby="m6-h" tabindex="-1">
+  <div class="card">
+    <span class="eyebrow">Modul 6 · Teil B4 · Kernstück</span>
+    <h2 id="m6-h">Firewall scharfschalten – mit Auto-Rollback</h2>
+    <p>Die <span class="term" data-def="Firewall: ein Filter, der entscheidet, welche Netzwerk-Verbindungen erlaubt sind. Default-IN DROP heißt: alles Eingehende ist verboten, außer es gibt eine Erlaubnis-Regel.">Firewall</span> wird auf <b>Default-IN DROP</b> gestellt (alles verboten) und nur SSH (22), Web-UI (8006) und Ping aus dem lokalen Netz erlaubt. Das ist der heikelste Schritt – darum gibt es ein Sicherheitsnetz.</p>
+
+    <div class="note warn"><b>⚠️ Der Watchdog</b>Ein Hintergrund-Skript schaltet die Firewall nach <b>200 Sekunden automatisch wieder aus</b> – außer du bestätigst vorher die Erreichbarkeit. So kannst du dich nicht dauerhaft aussperren.</div>
+
+    <h3>Probier es aus: die Watchdog-Simulation</h3>
+    <p class="muted">Schalte die Firewall „scharf". Bestätige rechtzeitig (Test erfolgreich) – oder lass die Zeit ablaufen und sieh, wie der Auto-Rollback rettet. <em>(Simulation, kein echtes System.)</em></p>
+    <div class="wd">
+      <div class="wd-screen" id="wdScreen" aria-live="polite">Bereit. Firewall ist aus.</div>
+      <div class="wd-count" id="wdCount" aria-hidden="true">–</div>
+      <div class="wd-bar"><div class="wd-fill" id="wdFill"></div></div>
+      <div class="wd-state" id="wdState"></div>
+      <div class="btn-row">
+        <button class="btn" id="wdStart">🔥 Firewall scharfschalten</button>
+        <button class="btn ghost" id="wdConfirm" disabled>✅ Erreichbarkeit bestätigen (fw_keep)</button>
+        <button class="btn sec" id="wdReset" hidden>↺ Zurücksetzen</button>
+      </div>
+      <p class="muted" style="margin-bottom:0">In der Realität: Zeitfenster 200 s. Hier zur Demo beschleunigt.</p>
+    </div>
+
+    <details class="basics"><summary>📘 Grundlagen: Was wäre ohne Watchdog?</summary>
+      <p>Ohne das Sicherheitsnetz würde eine fehlerhafte Regel (z. B. falsches Netz) dich sofort und dauerhaft aussperren – du kämst nur noch über die NoVNC-Konsole rein. Der Watchdog macht den heiklen Schritt gefahrlos umkehrbar.</p>
+    </details>
+
+    <div class="note danger"><b>Reihenfolge-Falle</b>Container mit eigener Firewall (<code class="inl">firewall=1</code>) müssen <b>vorher</b> entschärft werden, sonst kappt die Host-Firewall ihren Verkehr.</div>
+  </div>
+  <nav class="navrow btn-row no-print"><button class="btn sec" data-go="m5">◀ Zurück</button><span class="spacer"></span><button class="btn" data-go="m7">Weiter ▶</button></nav>
+</section>
+
+<!-- ============ M7 ENDKONTROLLE + ABWEICHUNGEN ============ -->
+<section class="phase" id="m7" aria-labelledby="m7-h" tabindex="-1">
+  <div class="card">
+    <span class="eyebrow">Modul 7 · Teil B5</span>
+    <h2 id="m7-h">Endkontrolle &amp; bewusste Abweichungen</h2>
+    <p>Zum Schluss prüfen, dass alles greift: SSH key-only, Container key-only, Firewall im DROP, Fail2Ban läuft.</p>
+    <h3>Bewusste Abweichungen von „Standard-Ratgebern"</h3>
+    <p>Nicht jeder gängige Tipp ist sinnvoll. Ordne ein: Mythos oder begründete Entscheidung?</p>
+    <div id="mythM7" class="quiz" data-single></div>
+    <div class="note"><b>Merke</b>Port bleibt <b>22</b> (Verschieben ist „security by obscurity" – wenig Nutzen, viel Aufwand). <b>ed25519</b> statt RSA – moderner, kein Downgrade.</div>
+  </div>
+  <nav class="navrow btn-row no-print"><button class="btn sec" data-go="m6">◀ Zurück</button><span class="spacer"></span><button class="btn" data-go="uebung">Zur Übung ▶</button></nav>
+</section>
+
+<!-- ============ ÜBUNG ============ -->
+<section class="phase" id="uebung" aria-labelledby="ueb-h" tabindex="-1">
+  <div class="card">
+    <span class="eyebrow">Übung</span>
+    <h2 id="ueb-h">Anwenden: typische Situationen</h2>
+    <p>Gemischte Fälle quer durch alle Module. Keine Wertung – zum Festigen.</p>
+    <div id="scnUe1" class="quiz" data-single></div>
+    <div id="scnUe2" class="quiz" data-single></div>
+  </div>
+  <nav class="navrow btn-row no-print"><button class="btn sec" data-go="m7">◀ Zurück</button><span class="spacer"></span><button class="btn" data-go="mitmachen">Zum Mitmachen-Begleiter ▶</button></nav>
+</section>
+
+<!-- ============ MITMACHEN ============ -->
+<section class="phase" id="mitmachen" aria-labelledby="mit-h" tabindex="-1">
+  <div class="card">
+    <span class="eyebrow">Mitmachen</span>
+    <h2 id="mit-h">Begleiter: am echten Proxmox nachbauen</h2>
+    <div class="note danger"><b>Bitte zuerst lesen</b>Die Befehle setzt <b>du</b> in deinem eigenen Terminal ab – diese Lernseite führt nichts aus. Arbeite die Schritte der Reihe nach ab und bestätige die Test-Gates.</div>
+
+    <h3>Deine Werte (bleiben nur lokal in diesem Browser)</h3>
+    <div class="memo">
+      <label><span>&lt;PROXMOX-IP&gt; <span class="term info" data-def="IP-Adresse deines Proxmox-Hosts im lokalen Netz, z. B. 192.168.1.10. Findest du am Proxmox-Login-Bildschirm oder in deinem Router. Wird in die Befehle eingesetzt.">i</span></span><input type="text" id="vIP" placeholder="192.168.1.10" autocomplete="off"></label>
+      <label><span>&lt;LAN-CIDR&gt; <span class="term info" data-def="Dein lokales Netz in CIDR-Schreibweise, z. B. 192.168.1.0/24. Legt fest, aus welchem Netzbereich SSH und Web-UI erlaubt sind. Ermittelst du mit: ip -4 addr show bzw. pve-firewall localnet.">i</span></span><input type="text" id="vCIDR" placeholder="192.168.1.0/24" autocomplete="off"></label>
+      <label><span>&lt;NODE&gt; <span class="term info" data-def="Hostname deines Proxmox-Knotens, z. B. pod3. Ermittelst du mit dem Befehl: hostname. Wird in die Firewall-Pfade eingesetzt.">i</span></span><input type="text" id="vNODE" placeholder="pod3" autocomplete="off"></label>
+      <label><span>&lt;CLIENT-IP&gt; <span class="term info" data-def="IP deines Arbeitsrechners, z. B. 192.168.1.50. Nur als Notiz für dich – wird in den Befehlen NICHT automatisch eingesetzt.">i</span></span><input type="text" id="vCLIENT" placeholder="192.168.1.50" autocomplete="off"></label>
+    </div>
+    <p class="muted">✏️ Deine Werte werden unten <b>automatisch in die Befehle eingesetzt</b> (grün markiert) – auch beim Kopieren. Sie bleiben nur in <span class="term" data-def="localStorage: ein Speicher im Browser. Daten bleiben auf deinem Gerät und werden nicht ins Internet gesendet.">localStorage</span> auf deinem Gerät, nichts wird gesendet.</p>
+
+    <div class="ptabs" role="group" aria-label="Betriebssystem für die Befehle">
+      <button class="ptab win" data-os="win" aria-pressed="true">🪟 Windows</button>
+      <button class="ptab mac" data-os="mac" aria-pressed="false">🍎 macOS</button>
+    </div>
+
+    <ul class="steps" id="steps"></ul>
+
+    <div class="note ok"><b>Geschafft?</b>Wenn alle Schritte abgehakt sind, hast du denselben Härtungsstand wie die Referenz-Umgebung.</div>
+  </div>
+  <nav class="navrow btn-row no-print"><button class="btn sec" data-go="uebung">◀ Zurück</button><span class="spacer"></span><button class="btn" data-go="sicherung">Zur Sicherung ▶</button></nav>
+</section>
+
+<!-- ============ SICHERUNG ============ -->
+<section class="phase" id="sicherung" aria-labelledby="sic-h" tabindex="-1">
+  <div class="card">
+    <span class="eyebrow">📝 Sicherung</span>
+    <h2 id="sic-h">Was hast du gelernt?</h2>
+    <p>Löse die Aufgaben eigenständig. Pro Aufgabe hast du <b>3 Versuche</b> mit gestuften Hilfen. Danach kannst du deinen Lernzettel drucken oder als Markdown speichern.</p>
+    <div class="progress-shell" style="background:#e6ebf3;border-radius:999px;height:10px;margin:10px 0" role="progressbar" aria-label="Sicherungs-Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="sicProg"><div class="progress-bar" id="sicProgBar" style="border-radius:999px"></div></div>
+
+    <div id="sicTasks"></div>
+
+    <div id="ergebnis" hidden aria-live="polite">
+      <h3>📊 Ergebnisübersicht</h3>
+      <div id="ergMeta" class="muted"></div>
+      <div id="ergTableWrap"></div>
+      <div class="btn-row no-print">
+        <button class="btn" id="btnPrint" onclick="printSummary()" disabled aria-disabled="true">🖨️ Lernzettel drucken</button>
+        <button class="btn ghost" id="btnMd" onclick="downloadMarkdown()" disabled aria-disabled="true">📥 Zusammenfassung als Markdown</button>
+      </div>
+    </div>
+  </div>
+  <nav class="navrow btn-row no-print"><button class="btn sec" data-go="mitmachen">◀ Zurück</button><span class="spacer"></span><button class="btn ghost" data-go="start">Zum Anfang ▲</button></nav>
+</section>
+
+</main>
+
+<footer class="app">
+  <strong>Quellen &amp; Medien</strong>
+  <ul class="medialist">
+    <li>Inhaltliche Grundlage: internes Pod-3-Runbook „Proxmox auf gleichen Härtungsstand bringen".</li>
+    <li>🎬 <a href="https://lkk.edupool.de/@/RM495HTY" target="_blank" rel="noopener noreferrer">Kryptologie – Verschlüsselung verstehen</a> · EduPool · Signatur RM495HTY · <em>zugangs-/zeitgebunden, freiwillige Vertiefung</em>.</li>
+  </ul>
+  <p>Interaktive Lernumgebung für Pod 3 · läuft offline im Browser · keine externen Bibliotheken. Fortschritt wird lokal (localStorage) gespeichert.</p>
+</footer>
+
+<!-- Tooltip-Layer -->
+<div id="tip" role="tooltip" style="position:fixed;z-index:200;max-width:300px;background:#1c2430;color:#fff;padding:10px 12px;border-radius:8px;font-size:.85rem;line-height:1.4;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none"></div>
+
+<!-- Druckdokument: direktes Kind von body -->
+<div id="printDocument" aria-hidden="true"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* =========================================================
+   PROXMOX-HÄRTUNG · POD 3 — Lernlogik (Vanilla ES6, IIFE)
+   ========================================================= */
+
+var LS_KEY = "pod3_haertung_v1";
+
+/* ---------- State ---------- */
+var state = {
+  visited: {},          // phaseId -> true
+  memo: {},             // companion placeholders
+  steps: {},            // companion step done
+  sic: {}               // taskId -> {answer, loesung, versuche, korrekt, done}
+};
+function load(){ try{ var s=JSON.parse(localStorage.getItem(LS_KEY)||"{}"); Object.assign(state, s||{}); state.visited=state.visited||{}; state.memo=state.memo||{}; state.steps=state.steps||{}; state.sic=state.sic||{}; }catch(e){ console.warn("State unlesbar:",e); } }
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){ /* Speicher voll/blockiert – unkritisch */ } }
+
+/* ---------- Datum (explizit/nullpaddiert) ---------- */
+function formatDateDE(d){ var p=function(n){return String(n).padStart(2,"0");}; return p(d.getDate())+"."+p(d.getMonth()+1)+"."+d.getFullYear(); }
+function isoDate(d){ var p=function(n){return String(n).padStart(2,"0");}; return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
+
+/* ---------- Helfer ---------- */
+function $(sel,root){ return (root||document).querySelector(sel); }
+function $all(sel,root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); }
+function el(tag,cls,txt){ var n=document.createElement(tag); if(cls)n.className=cls; if(txt!=null)n.textContent=txt; return n; }
+function shuffle(arr){ var a=arr.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor((i+1)*pseudo()); var t=a[i];a[i]=a[j];a[j]=t;} return a; }
+var _seed=1; function pseudo(){ _seed=(_seed*9301+49297)%233280; return _seed/233280; } // deterministisch, ohne Math.random
+
+/* =========================================================
+   NAVIGATION / PHASEN
+   ========================================================= */
+var PHASES=["start","m1","m2","m3","m4","m5","m6","m7","uebung","mitmachen","sicherung"];
+var PHASE_LABEL={start:"Start",m1:"M1",m2:"M2",m3:"M3",m4:"M4",m5:"M5",m6:"M6",m7:"M7",uebung:"Üb",mitmachen:"🛠",sicherung:"📝"};
+
+function buildNavDots(){
+  var nd=$("#navdots"); if(!nd) return; nd.textContent="";
+  PHASES.forEach(function(p){
+    var b=el("button","navdot",PHASE_LABEL[p]); b.type="button"; b.setAttribute("data-go",p);
+    b.setAttribute("aria-label","Springe zu "+p);
+    nd.appendChild(b);
+  });
+}
+function goto(id){
+  if(PHASES.indexOf(id)<0) return;
+  $all(".phase").forEach(function(s){ s.classList.toggle("active", s.id===id); });
+  state.visited[id]=true; save();
+  updateProgress();
+  // Fokus auf Sektion (mit Fallback)
+  var sec=document.getElementById(id);
+  if(sec){
+    try{ sec.focus(); }catch(e){}
+    try{ window.scrollTo({top:0,behavior:"smooth"}); }   // moderne Browser
+    catch(e){ try{ window.scrollTo(0,0); }catch(e2){} }   // Fallback (ältere iOS-Safari)
+  }
+}
+function updateProgress(){
+  var done=PHASES.filter(function(p){return state.visited[p];}).length;
+  var pct=Math.round(done/PHASES.length*100);
+  var bar=$("#progBar"); if(bar) bar.style.width=pct+"%";
+  var pr=$("#prog"); if(pr) pr.setAttribute("aria-valuenow",String(pct));
+  $all(".navdot").forEach(function(d){
+    var p=d.getAttribute("data-go");
+    d.classList.toggle("done", !!state.visited[p]);
+    d.setAttribute("aria-current", $(".phase.active") && $(".phase.active").id===p ? "true":"false");
+  });
+}
+
+/* delegierter Klick für alle data-go-Buttons */
+document.addEventListener("click",function(e){
+  var g=e.target.closest("[data-go]");
+  if(g){ goto(g.getAttribute("data-go")); }
+});
+
+/* =========================================================
+   DIFFERENZIERUNG: Grundlagen an/aus
+   ========================================================= */
+var tgB=$("#tgBasics");
+if(tgB){ tgB.addEventListener("click",function(){
+  var on=document.body.getAttribute("data-basics")==="on";
+  document.body.setAttribute("data-basics", on?"off":"on");
+  tgB.setAttribute("aria-pressed", on?"false":"true");
+  tgB.textContent= on ? "📘 Grundlagen: aus" : "📘 Grundlagen: an";
+});}
+
+/* =========================================================
+   PLATTFORM-UMSCHALTER (Windows/macOS)
+   ========================================================= */
+document.addEventListener("click",function(e){
+  var t=e.target.closest(".ptab"); if(!t) return;
+  var os=t.getAttribute("data-os");
+  document.body.setAttribute("data-os",os);
+  $all(".ptab").forEach(function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-os")===os ? "true":"false"); });
+});
+
+/* =========================================================
+   COPY-BUTTONS
+   ========================================================= */
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-copy]"); if(!b) return;
+  var code=b.closest(".code"); if(!code) return;
+  var text=code.cloneNode(true); var cp=text.querySelector(".cp"); if(cp)cp.remove();
+  var str=text.textContent;
+  function done(){ var old=b.textContent; b.textContent="✓ kopiert"; setTimeout(function(){ b.textContent=old; },1400); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(str).then(done).catch(function(){ fallbackCopy(str); done(); });
+  } else { fallbackCopy(str); done(); }
+});
+function fallbackCopy(str){
+  try{ var ta=el("textarea"); ta.value=str; ta.style.position="fixed"; ta.style.left="-9999px"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); }catch(e){}
+}
+
+/* =========================================================
+   TOOLTIPS / GLOSSAR (.term[data-def])
+   ========================================================= */
+var tip=$("#tip");
+function showTip(target){
+  if(!tip) return; var def=target.getAttribute("data-def"); if(!def) return;
+  tip.textContent=def; tip.style.display="block";
+  var r=target.getBoundingClientRect();
+  var top=r.bottom+8; if(top+80>window.innerHeight) top=r.top-tip.offsetHeight-8;
+  tip.style.top=Math.max(8,top)+"px";
+  tip.style.left=Math.min(Math.max(8,r.left), window.innerWidth-tip.offsetWidth-8)+"px";
+}
+function hideTip(){ if(tip) tip.style.display="none"; }
+document.addEventListener("mouseover",function(e){ var t=e.target.closest(".term"); if(t) showTip(t); });
+document.addEventListener("mouseout",function(e){ if(e.target.closest(".term")) hideTip(); });
+document.addEventListener("focusin",function(e){ var t=e.target.closest(".term"); if(t) showTip(t); });
+document.addEventListener("focusout",function(e){ if(e.target.closest(".term")) hideTip(); });
+$all(".term").forEach(function(t){ t.setAttribute("tabindex","0"); t.setAttribute("role","button"); });
+
+/* =========================================================
+   QUIZ-ENGINE
+   Aufgabentypen: order, match, single
+   ========================================================= */
+
+/* ----- Daten ----- */
+var DATA = {
+  orderM1: {
+    prompt:"Sichere Reihenfolge der Etappen:",
+    items:[ // korrekte Reihenfolge
+      "A · Client-Schlüssel erzeugen & testen",
+      "B0/B1 · Host-SSH auf key-only härten",
+      "B2 · Container-Passwortlogin aus",
+      "B3 · Fail2Ban aktivieren",
+      "B4 · Firewall scharfschalten (mit Watchdog)",
+      "B5 · Endkontrolle"
+    ]
+  },
+  matchM2:{
+    prompt:"Befehl ↔ Zweck",
+    pairs:[
+      {l:"ssh-keygen -t ed25519", r:"Schlüsselpaar erzeugen"},
+      {l:"ssh-copy-id / Get-Content … | ssh", r:"Öffentlichen Schlüssel auf den Host bringen"},
+      {l:"~/.ssh/config (Host proxmox)", r:"Komfort-Alias für die Verbindung"},
+      {l:'ssh proxmox "hostname; whoami"', r:"Key-Login testen (A4)"}
+    ]
+  },
+  scnM2:{
+    prompt:"A4 fragt dich nach einem Passwort. Was tust du?",
+    options:[
+      {t:"Nicht weitermachen – erst den Schlüssel-Login reparieren.", ok:true},
+      {t:"Egal, Teil B starten und Passwort-Login abschalten.", ok:false},
+      {t:"Den privaten Schlüssel zur Sicherheit auf den Server kopieren.", ok:false}
+    ],
+    hints:["Erinnere dich an die eiserne Regel aus Modul 1.","Wenn der Key-Login noch nicht klappt und du Passwörter abschaltest – wie kommst du dann rein?"],
+    explain:"Wenn A4 nach Passwort fragt, funktioniert der Key-Login noch nicht. Erst reparieren – sonst sperrst du dich beim Abschalten des Passworts aus."
+  },
+  matchM3:{
+    prompt:"SSH-Einstellung ↔ Wirkung",
+    pairs:[
+      {l:"PasswordAuthentication no", r:"Login per Passwort ausgeschaltet"},
+      {l:"PermitRootLogin prohibit-password", r:"root darf nur per Schlüssel rein"},
+      {l:"sshd -t", r:"Konfiguration auf Fehler prüfen"},
+      {l:"Drop-in 10-hardening.conf", r:"Zusatzdatei statt Hauptdatei ändern"}
+    ]
+  },
+  scnM4:{
+    prompt:"Du hast in einem Container den Passwort-Login abgeschaltet, aber keinen Schlüssel hinterlegt. Wie verwaltest du ihn jetzt?",
+    options:[
+      {t:"Über den Host mit pct exec / pct enter.", ok:true},
+      {t:"Gar nicht mehr – der Container ist verloren.", ok:false},
+      {t:"Nur noch durch Neuinstallation des Containers.", ok:false}
+    ],
+    hints:["Welcher Rückweg wurde in Modul 4 als „immer offen“ genannt?","Der Host erreicht seine Container unabhängig von deren SSH."],
+    explain:"pct exec/pct enter vom Host funktioniert immer – unabhängig vom Container-SSH. Genau das ist das gewollte Sicherheitsnetz."
+  },
+  matchM5:{
+    prompt:"Fail2Ban: Jail ↔ Bedeutung",
+    pairs:[
+      {l:"[sshd], port 22", r:"Schützt den SSH-Login"},
+      {l:"[proxmox], port 8006", r:"Schützt den Web-Login"},
+      {l:"maxretry = 3", r:"Nach 3 Fehlversuchen sperren"},
+      {l:"bantime = 600", r:"Sperrdauer in Sekunden"}
+    ]
+  },
+  mythM7:{
+    prompt:"„Man sollte SSH von Port 22 auf z. B. 50100 verlegen.“ – Im Pod-3-Ansatz gilt das als …",
+    options:[
+      {t:"Mythos / geringer Nutzen (security by obscurity) – Port bleibt 22.", ok:true},
+      {t:"Pflicht – ohne Portwechsel ist der Server ungeschützt.", ok:false},
+      {t:"Wichtiger als Schlüssel-Login.", ok:false}
+    ],
+    hints:["Was bringt ein versteckter Port gegen jemanden, der Ports scannt?","Der Aufwand (3 Stellen anpassen) steht dem geringen Nutzen gegenüber."],
+    explain:"Einen Port zu verstecken hält ernsthafte Angreifer nicht auf (sie scannen), erzeugt aber Aufwand und Aussperrrisiko. Schlüssel-Login + Firewall + Fail2Ban wirken real."
+  },
+  scnUe1:{
+    prompt:"Nach dem Aktivieren der Host-Firewall ist ein Container nicht mehr erreichbar. Wahrscheinliche Ursache?",
+    options:[
+      {t:"Der Container hatte firewall=1 und wurde nicht vorher entschärft.", ok:true},
+      {t:"Fail2Ban hat den Container gesperrt.", ok:false},
+      {t:"Der private Schlüssel ist abgelaufen.", ok:false}
+    ],
+    hints:["Erinnere dich an die Reihenfolge-Falle in Modul 6.","Guests mit eigener Firewall brauchen vorher enable: 0."],
+    explain:"Container mit firewall=1 müssen vor dem Scharfschalten der Host-Firewall auf enable: 0 gesetzt werden – sonst kappt die Host-FW ihren Verkehr."
+  },
+  scnUe2:{
+    prompt:"Die Firewall-Regeln waren falsch, du kommst per SSH nicht mehr rein. Was passiert / tust du?",
+    options:[
+      {t:"Nichts tun – nach 200 s schaltet der Watchdog die Firewall automatisch aus.", ok:true},
+      {t:"Den Proxmox-PC sofort hart ausschalten.", ok:false},
+      {t:"14 Tage warten, bis sich die Sperre löst.", ok:false}
+    ],
+    hints:["Wofür war der Watchdog da?","Du hast die Erreichbarkeit nicht bestätigt (kein fw_keep) …"],
+    explain:"Ohne Bestätigung (fw_keep) revertet der Watchdog nach 200 s automatisch. Alternativ kommst du jederzeit über die NoVNC-Konsole rein."
+  }
+};
+
+/* ----- ORDER (sortierbar, Maus/Touch + Tastatur) ----- */
+function renderOrder(mountId, key){
+  var mount=document.getElementById(mountId); if(!mount) return;
+  var cfg=DATA[key]; mount.textContent="";
+  var p=el("p","muted",cfg.prompt); mount.appendChild(p);
+  var ul=el("ul","sortlist"); ul.id=mountId+"-list";
+  var order=shuffle(cfg.items.map(function(t,i){return i;}));
+  // sicher: nie bereits gelöst starten
+  if(order.join()===cfg.items.map(function(_,i){return i;}).join()){ order.push(order.shift()); }
+  order.forEach(function(idx){
+    var li=el("li","sortitem"); li.setAttribute("tabindex","0"); li.setAttribute("role","listitem");
+    li.setAttribute("data-idx",String(idx)); li.setAttribute("aria-roledescription","sortierbares Element");
+    li.appendChild(el("span","ord","•"));
+    li.appendChild(el("span","grip","≡"));
+    li.appendChild(el("span","txt",cfg.items[idx]));
+    ul.appendChild(li);
+  });
+  mount.appendChild(ul);
+  var row=el("div","btn-row");
+  var check=el("button","btn","Prüfen"); check.type="button";
+  var fb=el("div","feedback"); fb.setAttribute("aria-live","polite");
+  row.appendChild(check); mount.appendChild(row); mount.appendChild(fb);
+  renumber(ul);
+
+  enableDnD(ul); addMoveButtons(ul);
+  check.addEventListener("click",function(){
+    var ok=true;
+    $all(".sortitem",ul).forEach(function(li,pos){
+      var good=parseInt(li.getAttribute("data-idx"),10)===pos;
+      li.classList.toggle("ok",good); li.classList.toggle("bad",!good);
+      if(!good) ok=false;
+    });
+    fb.className="feedback "+(ok?"ok":"no");
+    fb.textContent= ok ? "✓ Genau diese Reihenfolge ist sicher." : "✗ Noch nicht. Tipp: Schlüssel zuerst, Firewall zuletzt.";
+  });
+}
+function renumber(ul){
+  var items=$all(".sortitem",ul);
+  items.forEach(function(li,i){
+    $(".ord",li).textContent=String(i+1);
+    var btns=$all(".movebtn",li);
+    if(btns[0]) btns[0].disabled=(i===0);
+    if(btns[1]) btns[1].disabled=(i===items.length-1);
+  });
+}
+
+function enableDnD(ul){
+  var dragEl=null, kbHeld=null, moveH=null, upH=null;
+  function getAfter(y){
+    var els=$all(".sortitem:not(.grab)",ul);
+    var closest=null, closestOff=-Infinity;
+    els.forEach(function(c){ var box=c.getBoundingClientRect(); var off=y-box.top-box.height/2; if(off<0 && off>closestOff){ closestOff=off; closest=c; } });
+    return closest;
+  }
+  function endDrag(){
+    if(!dragEl) return;
+    dragEl.classList.remove("grab"); dragEl=null; renumber(ul);
+    document.removeEventListener("pointermove",moveH);
+    document.removeEventListener("pointerup",upH);
+    document.removeEventListener("pointercancel",upH);
+  }
+  // Dokument-weite Listener (kein setPointerCapture -> kein Capture-Verlust beim DOM-Verschieben)
+  moveH=function(e){
+    if(!dragEl) return;
+    e.preventDefault();
+    var after=getAfter(e.clientY);
+    if(after==null){ ul.appendChild(dragEl); } else if(after!==dragEl){ ul.insertBefore(dragEl,after); }
+  };
+  upH=function(){ endDrag(); };
+
+  $all(".sortitem",ul).forEach(function(li){
+    li.addEventListener("pointerdown",function(e){
+      if(e.target.closest(".movebtn")) return;            // Knopf-Klicks nicht als Drag werten
+      if(e.pointerType==="mouse" && e.button!==0) return;
+      e.preventDefault();
+      dragEl=li; li.classList.add("grab");
+      document.addEventListener("pointermove",moveH,{passive:false});
+      document.addEventListener("pointerup",upH);
+      document.addEventListener("pointercancel",upH);
+    });
+    // Tastatur (anheben/ablegen/bewegen)
+    li.addEventListener("keydown",function(e){
+      if(e.key===" "||e.key==="Enter"){
+        e.preventDefault();
+        if(kbHeld===li){ kbHeld.classList.remove("grab"); kbHeld=null; li.setAttribute("aria-grabbed","false"); }
+        else { if(kbHeld) kbHeld.classList.remove("grab"); kbHeld=li; li.classList.add("grab"); li.setAttribute("aria-grabbed","true"); }
+      } else if((e.key==="ArrowUp"||e.key==="ArrowDown") && kbHeld===li){
+        e.preventDefault();
+        if(e.key==="ArrowUp" && li.previousElementSibling){ ul.insertBefore(li, li.previousElementSibling); }
+        else if(e.key==="ArrowDown" && li.nextElementSibling){ ul.insertBefore(li.nextElementSibling, li); }
+        li.focus(); renumber(ul);
+      } else if(e.key==="Escape" && kbHeld){ kbHeld.classList.remove("grab"); kbHeld=null; li.setAttribute("aria-grabbed","false"); }
+    });
+  });
+}
+
+/* Explizite ▲/▼-Knöpfe – funktionieren zuverlässig mit Maus, Touch und Tastatur */
+function addMoveButtons(ul){
+  $all(".sortitem",ul).forEach(function(li){
+    var box=el("span","movebtns");
+    var up=el("button","movebtn","▲"); up.type="button"; up.setAttribute("aria-label","Element nach oben");
+    var dn=el("button","movebtn","▼"); dn.type="button"; dn.setAttribute("aria-label","Element nach unten");
+    up.addEventListener("click",function(e){ e.stopPropagation(); if(li.previousElementSibling){ ul.insertBefore(li,li.previousElementSibling); renumber(ul); li.focus(); } });
+    dn.addEventListener("click",function(e){ e.stopPropagation(); if(li.nextElementSibling){ ul.insertBefore(li.nextElementSibling,li); renumber(ul); li.focus(); } });
+    box.appendChild(up); box.appendChild(dn); li.appendChild(box);
+  });
+  renumber(ul);   // initialen Disabled-Zustand der Pfeile setzen
+}
+
+/* ----- MATCH (klicke links, dann rechts) ----- */
+function renderMatch(mountId,key){
+  var mount=document.getElementById(mountId); if(!mount) return;
+  var cfg=DATA[key]; mount.textContent="";
+  mount.appendChild(el("p",null,cfg.prompt));
+  mount.appendChild(el("div","match-hint","👉 So geht's: Tippe erst links einen Begriff an, dann rechts seine passende Bedeutung. Richtige Paare werden grün."));
+  var grid=el("div","match-grid");
+  var left=el("div","match-col"), right=el("div","match-col");
+  left.appendChild(el("h4",null,"Begriff")); right.appendChild(el("h4",null,"Bedeutung"));
+  var ls=cfg.pairs.map(function(p,i){return {p:p,i:i};});
+  var rs=shuffle(ls.slice());
+  var sel=null, doneCount=0;
+  ls.forEach(function(o){
+    var b=el("button","mitem"); b.type="button"; b.setAttribute("data-i",String(o.i)); b.setAttribute("data-side","l");
+    b.appendChild(document.createTextNode(o.p.l)); left.appendChild(b);
+  });
+  rs.forEach(function(o){
+    var b=el("button","mitem"); b.type="button"; b.setAttribute("data-i",String(o.i)); b.setAttribute("data-side","r");
+    b.appendChild(document.createTextNode(o.p.r)); right.appendChild(b);
+  });
+  grid.appendChild(left); grid.appendChild(right); mount.appendChild(grid);
+  var fb=el("div","feedback"); fb.setAttribute("aria-live","polite"); mount.appendChild(fb);
+
+  mount.addEventListener("click",function(e){
+    var b=e.target.closest(".mitem"); if(!b||b.classList.contains("done")) return;
+    var side=b.getAttribute("data-side");
+    if(!sel){ clearSel(); sel=b; b.setAttribute("aria-pressed","true"); return; }
+    if(sel.getAttribute("data-side")===side){ clearSel(); sel=b; b.setAttribute("aria-pressed","true"); return; }
+    // Paar prüfen
+    if(sel.getAttribute("data-i")===b.getAttribute("data-i")){
+      sel.classList.add("done"); b.classList.add("done");
+      sel.setAttribute("aria-pressed","false");
+      sel=null; doneCount++;
+      fb.className="feedback ok"; fb.textContent="✓ Richtig zugeordnet ("+doneCount+"/"+ls.length+")";
+      if(doneCount===ls.length){ fb.textContent="✓ Alles korrekt zugeordnet!"; }
+    } else {
+      b.classList.add("wrong"); var bad=sel;
+      fb.className="feedback no"; fb.textContent="✗ Passt nicht – probier eine andere Kombination.";
+      setTimeout(function(){ b.classList.remove("wrong"); if(bad)bad.setAttribute("aria-pressed","false"); },700);
+      sel=null;
+    }
+  });
+  function clearSel(){ $all(".mitem[aria-pressed='true']",mount).forEach(function(x){x.setAttribute("aria-pressed","false");}); }
+}
+
+/* ----- SINGLE CHOICE (Übungsmodus, ohne harte Wertung) ----- */
+function renderSingle(mountId,key){
+  var mount=document.getElementById(mountId); if(!mount) return;
+  var cfg=DATA[key]; mount.textContent="";
+  mount.appendChild(el("h3",null,cfg.prompt));
+  var opts=el("div","q-options");
+  var order=shuffle(cfg.options.map(function(o,i){return i;}));
+  var locked=false;
+  order.forEach(function(i){
+    var o=cfg.options[i];
+    var b=el("button","opt"); b.type="button"; b.appendChild(document.createTextNode(o.t));
+    b.addEventListener("click",function(){
+      if(locked) return;
+      if(o.ok){
+        b.classList.add("correct"); locked=true;
+        fb.className="feedback ok"; fb.textContent="✓ "+cfg.explain;
+      } else {
+        b.classList.add("wrong"); b.disabled=true;
+        fb.className="feedback hint"; fb.textContent="💡 "+(cfg.hints&&cfg.hints.length?cfg.hints.shift():"Versuch es nochmal.");
+      }
+    });
+    opts.appendChild(b);
+  });
+  mount.appendChild(opts);
+  var fb=el("div","feedback"); fb.setAttribute("aria-live","polite"); mount.appendChild(fb);
+}
+
+/* =========================================================
+   WATCHDOG-SIMULATION (Modul 6)
+   ========================================================= */
+(function watchdog(){
+  var TOTAL=200;            // fachlich: 200 s
+  var TICK=60;              // ms je simulierter Sekunde (beschleunigt)
+  var remaining=0, timer=null, armed=false, kept=false;
+  var screen=$("#wdScreen"), count=$("#wdCount"), fill=$("#wdFill"), st=$("#wdState");
+  var bStart=$("#wdStart"), bConf=$("#wdConfirm"), bReset=$("#wdReset");
+  if(!screen||!bStart) return;
+
+  function setScreen(t){ screen.textContent=t; }
+  function render(){
+    count.textContent=remaining+" s";
+    fill.style.width=(remaining/TOTAL*100)+"%";
+  }
+  function clear(){ if(timer){ clearInterval(timer); timer=null; } }
+
+  bStart.addEventListener("click",function(){
+    if(armed) return;
+    armed=true; kept=false; remaining=TOTAL;
+    bStart.disabled=true; bConf.disabled=false; bReset.hidden=false;
+    setScreen("# pve-firewall: enable 1 (policy_in DROP)\n# Watchdog läuft – Rollback in 200 s, falls keine Bestätigung.");
+    st.textContent="🔥 Firewall scharf – jetzt Erreichbarkeit testen und bestätigen!"; st.style.color="var(--warn)";
+    render();
+    clear();
+    timer=setInterval(function(){
+      remaining--; render();
+      if(remaining<=0){
+        clear(); armed=false;
+        if(!kept){
+          setScreen("logger: ROLLBACK – firewall disabled (keine Bestaetigung)\n# Du bist wieder erreichbar. Regeln prüfen und erneut versuchen.");
+          st.textContent="↩ Auto-Rollback: Firewall wurde automatisch wieder ausgeschaltet. Kein Aussperren!"; st.style.color="var(--danger)";
+        }
+        bConf.disabled=true;
+      }
+    },TICK);
+  });
+
+  bConf.addEventListener("click",function(){
+    if(!armed) return;
+    kept=true; armed=false; clear();
+    setScreen("# touch /run/fw_keep\n# rm -f /root/fw_watchdog.sh\n# Firewall bleibt aktiv.");
+    st.textContent="✅ Bestätigt (fw_keep gesetzt): Firewall bleibt dauerhaft aktiv."; st.style.color="var(--acc-d)";
+    bConf.disabled=true; count.textContent="✓";
+    fill.style.width="100%";
+  });
+
+  bReset.addEventListener("click",function(){
+    clear(); armed=false; kept=false; remaining=0;
+    bStart.disabled=false; bConf.disabled=true; bReset.hidden=true;
+    setScreen("Bereit. Firewall ist aus."); st.textContent=""; count.textContent="–"; fill.style.width="100%";
+  });
+})();
+
+/* =========================================================
+   MITMACHEN-BEGLEITER
+   ========================================================= */
+var STEP_DATA=[
+  {id:"sA",title:"A · Client-Schlüssel einrichten",
+   body:"Schlüsselpaar erzeugen, öffentlichen Schlüssel auf den Host bringen, Alias anlegen, A4 testen.",
+   cmds:[
+     {code:`ssh-keygen -t ed25519 -C "pod3-admin"`},
+     {os:"win", code:`Get-Content $env:USERPROFILE\\.ssh\\id_ed25519.pub | ssh root@<PROXMOX-IP> "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"`},
+     {os:"mac", code:`ssh-copy-id root@<PROXMOX-IP>`},
+     {code:`# ~/.ssh/config\nHost proxmox\n    HostName <PROXMOX-IP>\n    User root\n    IdentityFile ~/.ssh/id_ed25519`},
+     {code:`ssh proxmox "hostname; whoami"`}
+   ],
+   gate:"Test-Gate: <code class='inl'>ssh proxmox \"hostname; whoami\"</code> klappt OHNE Passwort."},
+  {id:"sB0",title:"B0 · Bestandsaufnahme",
+   body:"NODE und LAN-CIDR ermitteln, Container auflisten, prüfen welche NICs firewall=1 haben. Trage die Werte oben ein.",
+   cmds:[
+     {code:`hostname\nip -4 addr show | grep -w inet\npve-firewall localnet\npct list`},
+     {code:`sshd -T | grep -Ei '^(port|permitrootlogin|passwordauthentication) '`}
+   ],
+   gate:"Du hast &lt;NODE&gt; und &lt;LAN-CIDR&gt; notiert (siehe Felder oben)."},
+  {id:"sB1",title:"B1 · Host-SSH härten",
+   body:"Drop-in 10-hardening.conf schreiben, prüfen, reload – dann aus NEUEM Terminal testen.",
+   cmds:[
+     {code:`cat > /etc/ssh/sshd_config.d/10-hardening.conf <<'CONF'\nPasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\nCONF\nsshd -t && (systemctl reload ssh 2>/dev/null || systemctl reload sshd)`},
+     {code:`ssh proxmox "echo OK; whoami"`}
+   ],
+   gate:"Aus NEUEM Terminal: <code class='inl'>ssh proxmox \"echo OK\"</code> klappt noch."},
+  {id:"sB2",title:"B2 · Container härten",
+   body:"Passwort-Login in allen Containern abschalten (Rückweg bleibt pct exec).",
+   cmds:[
+     {code:`for id in $(pct list | awk 'NR>1{print $1}'); do\n  pct exec $id -- sh -c 'printf "PasswordAuthentication no\\nKbdInteractiveAuthentication no\\n" > /etc/ssh/sshd_config.d/10-hardening.conf\n     (systemctl restart ssh 2>/dev/null || systemctl restart sshd 2>/dev/null)'\ndone`}
+   ],
+   gate:"Container weiterhin über pct exec erreichbar."},
+  {id:"sB3",title:"B3 · Fail2Ban",
+   body:"Installieren, Filter + Jails (sshd, proxmox) anlegen, aktivieren.",
+   cmds:[
+     {code:`apt-get update && apt-get install -y fail2ban`},
+     {code:`cat > /etc/fail2ban/filter.d/proxmox.conf <<'F'\n[Definition]\nfailregex = pveproxy\\[.*\\]:.* authentication failure; .* remote_ip=<HOST>\nignoreregex =\nF`},
+     {code:`cat > /etc/fail2ban/jail.local <<'J'\n[sshd]\nenabled = true\nport     = 22\nmaxretry = 3\nbantime = 600\nfindtime = 600\n\n[proxmox]\nenabled = true\nport     = 8006\nfilter = proxmox\nbackend = systemd\nmaxretry = 3\nbantime = 600\nJ\nsystemctl enable --now fail2ban\nfail2ban-client status`}
+   ],
+   gate:"<code class='inl'>fail2ban-client status</code> zeigt Jails 'sshd' und 'proxmox'."},
+  {id:"sB4",title:"B4 · Firewall + Watchdog",
+   body:"Guests mit firewall=1 entschärfen, Watchdog starten, Firewall scharf, SOFORT testen, dann fw_keep.",
+   cmds:[
+     {code:`# Pro Container mit firewall=1 (jeweils <id> ersetzen):\nprintf '[OPTIONS]\\nenable: 0\\n' > /etc/pve/firewall/<id>.fw`},
+     {code:`# Watchdog: Rollback nach 200 s, ausser /run/fw_keep existiert\ncat > /root/fw_watchdog.sh <<'WD'\n#!/bin/bash\nsleep 200\nif [ ! -f /run/fw_keep ]; then\n   sed -i 's/^enable: 1/enable: 0/' /etc/pve/firewall/cluster.fw 2>/dev/null\n   sed -i 's/^enable: 1/enable: 0/' /etc/pve/nodes/<NODE>/host.fw 2>/dev/null\n   pve-firewall restart >/dev/null 2>&1\nfi\nWD\nchmod +x /root/fw_watchdog.sh\nrm -f /run/fw_keep\nsetsid bash /root/fw_watchdog.sh >/dev/null 2>&1 < /dev/null &`},
+     {code:`cat > /etc/pve/firewall/cluster.fw <<'CFW'\n[OPTIONS]\nenable: 1\npolicy_in: DROP\npolicy_out: ACCEPT\nCFW`},
+     {code:`cat > /etc/pve/nodes/<NODE>/host.fw <<'HFW'\n[OPTIONS]\nenable: 1\n\n[RULES]\nIN ACCEPT -source <LAN-CIDR> -p tcp -dport 22 -log nolog\nIN ACCEPT -source <LAN-CIDR> -p tcp -dport 8006 -log nolog\nIN ACCEPT -p icmp -log nolog\nHFW\npve-firewall restart`},
+     {code:`ssh proxmox "echo HOST-OK; hostname"`},
+     {code:`touch /run/fw_keep\nrm -f /root/fw_watchdog.sh`}
+   ],
+   gate:"SSH + Web-UI erreichbar → <code class='inl'>touch /run/fw_keep</code> gesetzt."},
+  {id:"sB5",title:"B5 · Endkontrolle",
+   body:"SSH-Stand, Container-SSH, Firewall-Status und Fail2Ban final prüfen.",
+   cmds:[
+     {code:`sshd -T | grep -Ei '^(port|permitrootlogin|passwordauthentication) '`},
+     {code:`for id in $(pct list | awk 'NR>1{print $1}'); do echo -n "CT $id "; pct exec $id -- sshd -T | grep -i '^passwordauthentication '; done`},
+     {code:`pve-firewall status\niptables -S PVEFW-HOST-IN | tail -4`},
+     {code:`fail2ban-client status`}
+   ],
+   gate:"Alle vier Checks bestätigt."}
+];
+
+/* Befehls-Blöcke mit Live-Platzhalter-Ersetzung */
+var cmdBlocks=[];
+function fillCmd(span, tpl){
+  span.textContent="";
+  var vals={ "<PROXMOX-IP>":state.memo.ip, "<LAN-CIDR>":state.memo.cidr, "<NODE>":state.memo.node, "<CLIENT-IP>":state.memo.client };
+  var re=/(<PROXMOX-IP>|<LAN-CIDR>|<NODE>|<CLIENT-IP>)/g;
+  var last=0, m;
+  while((m=re.exec(tpl))){
+    if(m.index>last) span.appendChild(document.createTextNode(tpl.slice(last,m.index)));
+    var key=m[0], val=vals[key];
+    if(val && String(val).trim()){ span.appendChild(el("span","filled",String(val))); }   // textContent -> XSS-sicher
+    else { span.appendChild(el("span","ph",key)); }
+    last=m.index+key.length;
+  }
+  if(last<tpl.length) span.appendChild(document.createTextNode(tpl.slice(last)));
+}
+function makeCmdBlock(tpl, os){
+  var wrap=el("div","code"+(os?(" only-"+os):""));
+  var cp=el("span","cp"); var btn=el("button","copybtn","Kopieren"); btn.type="button"; btn.setAttribute("data-copy",""); cp.appendChild(btn); wrap.appendChild(cp);
+  var txt=el("span","cmdtext"); wrap.appendChild(txt);
+  cmdBlocks.push({pre:txt, tpl:tpl}); fillCmd(txt, tpl);
+  return wrap;
+}
+function refreshCmds(){ cmdBlocks.forEach(function(b){ fillCmd(b.pre, b.tpl); }); }
+
+function buildSteps(){
+  var ul=$("#steps"); if(!ul) return; ul.textContent=""; cmdBlocks=[];
+  STEP_DATA.forEach(function(s){
+    var li=el("li","step"); li.id="step-"+s.id;
+    if(state.steps[s.id]) li.classList.add("done");
+    var head=el("div","step-head"); head.setAttribute("role","button"); head.setAttribute("tabindex","0");
+    head.setAttribute("aria-expanded","false");
+    var ck=el("span","ck", state.steps[s.id]?"✓":""); head.appendChild(ck);
+    head.appendChild(el("span",null,s.title));
+    var body=el("div","step-body");
+    var p=el("p"); p.textContent=s.body; body.appendChild(p);
+    if(s.cmds){ s.cmds.forEach(function(c){ body.appendChild(makeCmdBlock(c.code, c.os)); }); }
+    var gate=el("div","gate"); gate.innerHTML="🔎 "+s.gate; body.appendChild(gate); // statisch, kein User-Input
+    var btn=el("button","btn sec"); btn.type="button"; btn.textContent= state.steps[s.id]?"✓ erledigt – rückgängig":"Als erledigt markieren";
+    btn.addEventListener("click",function(e){
+      e.stopPropagation();
+      state.steps[s.id]=!state.steps[s.id]; save();
+      li.classList.toggle("done",!!state.steps[s.id]);
+      ck.textContent=state.steps[s.id]?"✓":"";
+      btn.textContent=state.steps[s.id]?"✓ erledigt – rückgängig":"Als erledigt markieren";
+    });
+    body.appendChild(btn);
+    li.appendChild(head); li.appendChild(body);
+    function toggle(){ var open=li.classList.toggle("open"); head.setAttribute("aria-expanded", open?"true":"false"); }
+    head.addEventListener("click",toggle);
+    head.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); } });
+    ul.appendChild(li);
+  });
+}
+
+/* Memo-Felder (localStorage) */
+function bindMemo(){
+  [["vIP","ip"],["vCIDR","cidr"],["vNODE","node"],["vCLIENT","client"]].forEach(function(pair){
+    var input=document.getElementById(pair[0]); if(!input) return;
+    if(state.memo[pair[1]]!=null) input.value=state.memo[pair[1]];
+    input.addEventListener("input",function(){ state.memo[pair[1]]=input.value; save(); refreshCmds(); });
+  });
+  refreshCmds();   // initialen Stand (aus localStorage) in die Befehle übernehmen
+}
+
+/* =========================================================
+   SICHERUNG (3-Versuche-System, Ergebnisse, Export)
+   ========================================================= */
+var SIC_TASKS=[
+  {id:"t1", type:"single", q:"Warum muss der Schlüssel-Login VOR dem Abschalten des Passworts getestet werden?",
+   options:[
+     {t:"Sonst kann man sich aussperren, falls der Key-Login nicht funktioniert.", ok:true},
+     {t:"Weil Passwörter sonst doppelt abgefragt werden.", ok:false},
+     {t:"Aus rein optischen Gründen.", ok:false},
+     {t:"Weil der Server sonst langsamer bootet.", ok:false}
+   ],
+   loesung:"Sonst kann man sich aussperren, falls der Key-Login nicht funktioniert.",
+   hints:["Denk an die eiserne Regel aus Modul 1.","Was, wenn du das Passwort abschaltest und der Key streikt?"]},
+  {id:"t2", type:"single", q:"Welcher Zugang funktioniert IMMER, auch wenn SSH und Firewall klemmen?",
+   options:[
+     {t:"Die Proxmox-Weboberfläche → Console (NoVNC).", ok:true},
+     {t:"Ein zweiter SSH-Port.", ok:false},
+     {t:"Fail2Ban.", ok:false},
+     {t:"Ein USB-Stick mit dem privaten Schlüssel.", ok:false}
+   ],
+   loesung:"Proxmox-Weboberfläche → Console (NoVNC).",
+   hints:["Modul 1, Abschnitt Notfallzugang.","Es ist unabhängig von SSH und läuft im Browser."]},
+  {id:"t3", type:"single", q:"Was bewirkt der Firewall-Watchdog?",
+   options:[
+     {t:"Er schaltet die Firewall nach 200 s automatisch aus, wenn keine Bestätigung kommt.", ok:true},
+     {t:"Er sperrt Angreifer-IPs dauerhaft.", ok:false},
+     {t:"Er erzeugt täglich ein Backup.", ok:false},
+     {t:"Er verschlüsselt die Festplatte des Hosts.", ok:false}
+   ],
+   loesung:"Auto-Rollback der Firewall nach 200 s ohne Bestätigung.",
+   hints:["Modul 6.","Er verhindert dauerhaftes Aussperren."]},
+  {id:"t4", type:"order", q:"Bring die Etappen in die sichere Reihenfolge.",
+   items:["A · Client-Key erzeugen & testen","B1 · Host-SSH key-only","B2 · Container-Passwort aus","B3 · Fail2Ban","B4 · Firewall + Watchdog","B5 · Endkontrolle"],
+   loesung:"A → B1 → B2 → B3 → B4 → B5",
+   hints:["Schlüssel zuerst.","Firewall (der heikelste Schritt) zuletzt, dann Endkontrolle."]},
+  {id:"t5", type:"free", q:"Reflexion: Erkläre in eigenen Worten, warum „Port verstecken“ kein guter Sicherheitsersatz ist.",
+   loesung:"Security by obscurity hält ernsthafte Angreifer (Port-Scans) nicht auf und bringt Aufwand/Aussperrrisiko; echte Sicherheit kommt von Schlüssel-Login, Firewall und Fail2Ban.",
+   placeholder:"Deine Antwort …"}
+];
+
+var sicState={}; // id -> {versuche, korrekt, done, antwort}
+
+function buildSicherung(){
+  var wrap=$("#sicTasks"); if(!wrap) return; wrap.textContent="";
+  SIC_TASKS.forEach(function(task,idx){
+    // restore
+    sicState[task.id]=state.sic[task.id] || {versuche:0,korrekt:false,done:false,antwort:""};
+    var box=el("div","sic-task"); box.id="sic-"+task.id;
+    box.appendChild(el("h3",null,(idx+1)+". "+task.q));
+    if(task.type==="single") buildSicSingle(box,task);
+    else if(task.type==="order") buildSicOrder(box,task);
+    else if(task.type==="free") buildSicFree(box,task);
+    wrap.appendChild(box);
+  });
+  updateSicProgress();
+}
+
+function attemptDots(n){ var w=el("div","attempts"); var s=el("span"); for(var i=0;i<3;i++){ var d=el("span","dot"+(i<n?" used":"")); s.appendChild(d);} w.appendChild(s); w.appendChild(document.createTextNode(" "+(3-n)+" von 3 Versuchen übrig")); return w; }
+
+function lockTaskDone(task, st, korrekt){
+  st.done=true; st.korrekt=korrekt; state.sic[task.id]=st; save(); updateSicProgress();
+}
+
+function buildSicSingle(box,task){
+  var st=sicState[task.id];
+  var opts=el("div","q-options");
+  var fb=el("div","feedback"); fb.setAttribute("aria-live","polite");
+  var dotsWrap=el("div");
+  var order=shuffle(task.options.map(function(o,i){return i;}));
+  var done=st.done;
+  function refreshDots(){ dotsWrap.textContent=""; dotsWrap.appendChild(attemptDots(st.versuche)); }
+  order.forEach(function(i){
+    var o=task.options[i];
+    var b=el("button","opt"); b.type="button"; b.appendChild(document.createTextNode(o.t));
+    if(done){ b.disabled=true; if(o.ok)b.classList.add("correct"); }
+    b.addEventListener("click",function(){
+      if(st.done) return;
+      if(o.ok){
+        b.classList.add("correct"); st.antwort=o.t;
+        fb.className="feedback ok"; fb.textContent="✓ Richtig!";
+        $all(".opt",opts).forEach(function(x){x.disabled=true;});
+        lockTaskDone(task,st,true);
+      } else {
+        st.versuche++; b.classList.add("wrong"); b.disabled=true; st.antwort=o.t; refreshDots();
+        if(st.versuche>=3){
+          fb.className="feedback no"; fb.textContent="✗ Lösung: "+task.loesung;
+          $all(".opt",opts).forEach(function(x){ x.disabled=true; });
+          markCorrectSingle(opts,task);
+          lockTaskDone(task,st,false);
+        } else {
+          fb.className="feedback hint";
+          fb.textContent="💡 "+(task.hints[st.versuche-1]||"Versuch es nochmal.");
+        }
+        state.sic[task.id]=st; save();
+      }
+    });
+    b.setAttribute("data-t",o.t);
+    opts.appendChild(b);
+  });
+  box.appendChild(opts);
+  refreshDots(); box.appendChild(dotsWrap); box.appendChild(fb);
+  if(done){ fb.className="feedback "+(st.korrekt?"ok":"no"); fb.textContent=st.korrekt?"✓ Gelöst.":"✗ Lösung: "+task.loesung; if(!st.korrekt) markCorrectSingle(opts,task); }
+}
+function markCorrectSingle(opts,task){
+  $all(".opt",opts).forEach(function(x){ var t=x.getAttribute("data-t"); var match=task.options.filter(function(o){return o.t===t;})[0]; if(match&&match.ok)x.classList.add("correct"); });
+}
+
+function buildSicOrder(box,task){
+  var st=sicState[task.id];
+  var ul=el("ul","sortlist");
+  var order=shuffle(task.items.map(function(_,i){return i;}));
+  if(order.join()===task.items.map(function(_,i){return i;}).join()){ order.push(order.shift()); }
+  order.forEach(function(idx){
+    var li=el("li","sortitem"); li.setAttribute("tabindex","0"); li.setAttribute("role","listitem"); li.setAttribute("data-idx",String(idx));
+    li.appendChild(el("span","ord","•")); li.appendChild(el("span","grip","≡")); li.appendChild(el("span","txt",task.items[idx]));
+    ul.appendChild(li);
+  });
+  box.appendChild(el("p","muted","Sortieren: ▲/▼-Knöpfe nutzen, ziehen, oder Tastatur (Leertaste anheben, ↑/↓ bewegen)."));
+  box.appendChild(ul); renumber(ul); enableDnD(ul); addMoveButtons(ul);
+  var dotsWrap=el("div"); dotsWrap.appendChild(attemptDots(st.versuche));
+  var fb=el("div","feedback"); fb.setAttribute("aria-live","polite");
+  var btn=el("button","btn","Prüfen"); btn.type="button";
+  function refreshDots(){ dotsWrap.textContent=""; dotsWrap.appendChild(attemptDots(st.versuche)); }
+  if(st.done){ lockOrder(); }
+  btn.addEventListener("click",function(){
+    if(st.done) return;
+    var ok=true;
+    $all(".sortitem",ul).forEach(function(li,pos){ if(parseInt(li.getAttribute("data-idx"),10)!==pos) ok=false; });
+    if(ok){
+      $all(".sortitem",ul).forEach(function(li){li.classList.add("ok");});
+      fb.className="feedback ok"; fb.textContent="✓ Richtige Reihenfolge!";
+      st.antwort="korrekt sortiert"; lockTaskDone(task,st,true); lockOrder();
+    } else {
+      st.versuche++; refreshDots();
+      if(st.versuche>=3){
+        fb.className="feedback no"; fb.textContent="✗ Lösung: "+task.loesung;
+        st.antwort="nicht korrekt"; lockTaskDone(task,st,false); lockOrder();
+      } else {
+        fb.className="feedback hint"; fb.textContent="💡 "+(task.hints[st.versuche-1]||"Noch nicht.");
+      }
+      state.sic[task.id]=st; save();
+    }
+  });
+  function lockOrder(){ btn.disabled=true; $all(".sortitem",ul).forEach(function(li){ li.setAttribute("tabindex","-1"); li.style.cursor="default"; }); if(st.done&&st.korrekt){$all(".sortitem",ul).forEach(function(li){li.classList.add("ok");});} }
+  var row=el("div","btn-row"); row.appendChild(btn);
+  box.appendChild(row); refreshDots(); box.appendChild(dotsWrap); box.appendChild(fb);
+  if(st.done){ fb.className="feedback "+(st.korrekt?"ok":"no"); fb.textContent=st.korrekt?"✓ Gelöst.":"✗ Lösung: "+task.loesung; }
+}
+
+function buildSicFree(box,task){
+  var st=sicState[task.id];
+  var ta=el("textarea","free"); ta.placeholder=task.placeholder||""; ta.value=st.antwort||"";
+  var btn=el("button","btn","Antwort speichern"); btn.type="button";
+  var fb=el("div","feedback"); fb.setAttribute("aria-live","polite");
+  if(st.done){ ta.disabled=true; }
+  ta.addEventListener("input",function(){ st.antwort=ta.value; state.sic[task.id]=st; save(); });
+  btn.addEventListener("click",function(){
+    if((ta.value||"").trim().length<3){ fb.className="feedback no"; fb.textContent="Bitte formuliere zuerst eine kurze Antwort."; return; }
+    st.antwort=ta.value; st.korrekt=true; // Reflexion: kein richtig/falsch, zählt als erledigt
+    lockTaskDone(task,st,true);
+    ta.disabled=true; btn.disabled=true;
+    fb.className="feedback ok"; fb.textContent="✓ Gespeichert. Musterlösung: "+task.loesung;
+  });
+  box.appendChild(ta);
+  var row=el("div","btn-row"); row.appendChild(btn); box.appendChild(row); box.appendChild(fb);
+  if(st.done){ fb.className="feedback ok"; fb.textContent="✓ Gespeichert. Musterlösung: "+task.loesung; btn.disabled=true; }
+}
+
+function allSicDone(){ return SIC_TASKS.every(function(t){ return state.sic[t.id] && state.sic[t.id].done; }); }
+
+function updateSicProgress(){
+  var done=SIC_TASKS.filter(function(t){return state.sic[t.id]&&state.sic[t.id].done;}).length;
+  var pct=Math.round(done/SIC_TASKS.length*100);
+  var bar=$("#sicProgBar"); if(bar) bar.style.width=pct+"%";
+  var pr=$("#sicProg"); if(pr) pr.setAttribute("aria-valuenow",String(pct));
+  if(allSicDone()){ showErgebnis(); }
+}
+
+function showErgebnis(){
+  var box=$("#ergebnis"); if(!box) return; box.hidden=false;
+  var korrekt=SIC_TASKS.filter(function(t){return state.sic[t.id]&&state.sic[t.id].korrekt;}).length;
+  $("#ergMeta").textContent=EXPORT_META.thema+" · "+EXPORT_META.klasse+" · "+formatDateDE(new Date())+" · "+korrekt+" von "+SIC_TASKS.length+" korrekt";
+  renderErgTable();
+  var bp=$("#btnPrint"), bm=$("#btnMd");
+  if(bp){ bp.disabled=false; bp.setAttribute("aria-disabled","false"); }
+  if(bm){ bm.disabled=false; bm.setAttribute("aria-disabled","false"); }
+}
+function renderErgTable(){
+  var wrap=$("#ergTableWrap"); if(!wrap) return; wrap.textContent="";
+  var tbl=el("table","result-table");
+  var thead=el("thead"); var htr=el("tr");
+  ["Aufgabe","Meine Antwort","Korrekte Lösung","Versuche","Status"].forEach(function(h){ htr.appendChild(el("th",null,h)); });
+  thead.appendChild(htr); tbl.appendChild(thead);
+  var tb=el("tbody");
+  SIC_TASKS.forEach(function(t,i){
+    var s=state.sic[t.id]||{}; var tr=el("tr");
+    tr.appendChild(el("td",null,(i+1)+". "+t.q));
+    tr.appendChild(el("td",null, s.antwort||"—"));
+    tr.appendChild(el("td",null, t.loesung));
+    tr.appendChild(el("td",null, String(s.versuche||0)));
+    var stx=el("td"); var b=el("span","badge "+(s.korrekt?"y":"n"), s.korrekt?"✓":"✗"); stx.appendChild(b); tr.appendChild(stx);
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb); wrap.appendChild(tbl);
+}
+
+/* =========================================================
+   EXPORT (eine Datenquelle: getExportSections)
+   ========================================================= */
+var EXPORT_META={
+  thema:"Proxmox-Härtung – vom Client-Key bis zur aktiven Firewall",
+  fach:"IT-Sicherheit",
+  klasse:"Pod 3 · Erwachsenenbildung",
+  headerEmoji:"🛡️",
+  footer:"Weiterarbeit z. B. mit einer generativen KI (Lernquiz, Flashcards, Erklärvideo) möglich.",
+  breakAfterTitles:[]
+};
+
+function getExportSections(){
+  var sections=[];
+  // Lernziele
+  sections.push({icon:"🎯",title:"Lernziele",entries:[{label:"Das konnten wir",list:[
+    "Die fünf Härtungsbausteine benennen und ihren Zweck erklären",
+    "Die sicherheitskritische Reihenfolge begründen (erst Key, dann Passwort aus)",
+    "In Entscheidungssituationen richtig handeln",
+    "Notfall- und Rückwege erkennen (NoVNC, pct exec, Watchdog)"
+  ]}]});
+  // Das Wichtigste
+  sections.push({icon:"📚",title:"Das Wichtigste",entries:[
+    {label:"Schlüssel statt Passwort",value:"Privater Schlüssel bleibt auf dem PC, öffentlicher auf dem Server. Sicherer als ratbare Passwörter."},
+    {label:"Eiserne Reihenfolge",value:"Erst Schlüssel-Login testen, dann Passwort-Login abschalten – nie umgekehrt."},
+    {label:"Notfallzugang",value:"Proxmox-Web → Console (NoVNC) funktioniert immer, unabhängig von SSH."},
+    {label:"Firewall-Watchdog",value:"Revertet die Firewall nach 200 s ohne Bestätigung – kein dauerhaftes Aussperren."},
+    {label:"Fail2Ban",value:"Sperrt IPs nach 3 Fehlversuchen automatisch (bantime 600 s)."}
+  ]});
+  // Ergebnisse
+  var rows=SIC_TASKS.map(function(t,i){ var s=state.sic[t.id]||{}; return [(i+1)+". "+t.q, s.antwort||"—", t.loesung, String(s.versuche||0), s.korrekt?"✓":"✗"]; });
+  if(rows.length){
+    var korrekt=SIC_TASKS.filter(function(t){return state.sic[t.id]&&state.sic[t.id].korrekt;}).length;
+    sections.push({icon:"✅",title:"Meine Ergebnisse",entries:[
+      {label:"Übersicht",table:{headers:["Aufgabe","Meine Antwort","Korrekte Lösung","Versuche","Status"],rows:rows}},
+      {label:"Gesamtergebnis",value:korrekt+" von "+SIC_TASKS.length+" Aufgaben korrekt gelöst"}
+    ]});
+  }
+  sections.push({icon:"🚀",title:"Weiterarbeit",entries:[{label:"Damit kannst du z. B. erstellen lassen",list:["Lernquiz","Lernkarten (Flashcards)","Podcast oder Erklärvideo","individuelle Übungsaufgaben"]}]});
+  return sections;
+}
+
+function buildMarkdown(){
+  var today=new Date(); var md=[];
+  md.push("# "+EXPORT_META.headerEmoji+" "+EXPORT_META.thema);
+  md.push("**Bereich:** "+EXPORT_META.fach+" | **Gruppe:** "+EXPORT_META.klasse+" | **Datum:** "+formatDateDE(today));
+  md.push("");
+  getExportSections().forEach(function(sec){
+    md.push("## "+sec.icon+" "+sec.title); md.push("");
+    sec.entries.forEach(function(e){
+      if(e.list){ if(e.label){md.push("**"+e.label+":**");md.push("");} e.list.forEach(function(i){md.push("- "+i);}); md.push(""); }
+      else if(e.quote){ md.push("**"+e.label+":**"); md.push(""); md.push("> "+e.quote); md.push(""); }
+      else if(e.table){ md.push("| "+e.table.headers.join(" | ")+" |"); md.push("|"+e.table.headers.map(function(){return "---";}).join("|")+"|"); e.table.rows.forEach(function(r){md.push("| "+r.join(" | ")+" |");}); md.push(""); }
+      else { md.push("- **"+e.label+":** "+e.value); }
+    });
+    md.push("");
+  });
+  md.push("---"); md.push("_"+EXPORT_META.footer+"_");
+  return md.join("\n");
+}
+function sanitizeFilename(name){ return String(name).replace(/[\\/:*?"<>|]+/g,"_").replace(/\s+/g,"_").slice(0,80); }
+function downloadMarkdown(){
+  try{
+    var blob=new Blob([buildMarkdown()],{type:"text/markdown;charset=utf-8"});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement("a"); a.href=url;
+    a.download=sanitizeFilename(EXPORT_META.thema+"_Zusammenfassung_"+isoDate(new Date()))+".md";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }catch(e){ alert("Export ist auf diesem Gerät nicht möglich: "+e.message); }
+}
+function buildPrintDocument(){
+  var root=$("#printDocument"); root.textContent="";
+  var mk=function(tag,cls,text){ var n=document.createElement(tag); if(cls)n.className=cls; if(text!=null)n.textContent=text; return n; };
+  var header=mk("div","print-header");
+  header.appendChild(mk("h1",null,EXPORT_META.headerEmoji+" "+EXPORT_META.thema));
+  header.appendChild(mk("div","print-meta",EXPORT_META.fach+" · "+EXPORT_META.klasse+" · "+formatDateDE(new Date())));
+  root.appendChild(header);
+  root.appendChild(mk("div","print-name","Name: ____________________________"));
+  getExportSections().forEach(function(sec){
+    var brk=EXPORT_META.breakAfterTitles.indexOf(sec.title)>=0;
+    var secEl=mk("section","print-section"+(brk?" print-section--break":""));
+    secEl.appendChild(mk("h2",null,sec.icon+" "+sec.title));
+    sec.entries.forEach(function(e){
+      if(e.list){ var b=mk("div","print-block"); if(e.label)b.appendChild(mk("span","print-block-label",e.label)); var ul=mk("ul"); e.list.forEach(function(i){ul.appendChild(mk("li",null,i));}); b.appendChild(ul); secEl.appendChild(b); }
+      else if(e.quote){ var bq=mk("div","print-block"); bq.appendChild(mk("span","print-block-label",e.label)); bq.appendChild(mk("p","print-quote","„"+e.quote+"“")); secEl.appendChild(bq); }
+      else if(e.table){ var tbl=mk("table","print-table"); var thead=mk("thead"); var htr=mk("tr"); e.table.headers.forEach(function(h){htr.appendChild(mk("th",null,h));}); thead.appendChild(htr); tbl.appendChild(thead); var tbody=mk("tbody"); e.table.rows.forEach(function(row){ var tr=mk("tr"); row.forEach(function(cell){tr.appendChild(mk("td",null,cell));}); tbody.appendChild(tr); }); tbl.appendChild(tbody); secEl.appendChild(tbl); }
+      else { var r=mk("div","print-row"); r.appendChild(mk("span","print-label",e.label)); r.appendChild(mk("span","print-value",e.value)); secEl.appendChild(r); }
+    });
+    root.appendChild(secEl);
+  });
+  root.appendChild(mk("div","print-footer",EXPORT_META.footer));
+}
+function printSummary(){ buildPrintDocument(); window.print(); }
+/* global für onclick-Handler verfügbar machen */
+window.printSummary=printSummary;
+window.downloadMarkdown=downloadMarkdown;
+
+/* =========================================================
+   INIT
+   ========================================================= */
+function init(){
+  // JS läuft -> Hinweis-Banner ausblenden
+  var jw=document.getElementById("jswarn"); if(jw) jw.style.display="none";
+  load();
+  buildNavDots();
+  // Quizze
+  renderOrder("orderM1","orderM1");
+  renderMatch("matchM2","matchM2");
+  renderSingle("scnM2","scnM2");
+  renderMatch("matchM3","matchM3");
+  renderSingle("scnM4","scnM4");
+  renderMatch("matchM5","matchM5");
+  renderSingle("mythM7","mythM7");
+  renderSingle("scnUe1","scnUe1");
+  renderSingle("scnUe2","scnUe2");
+  // Companion
+  buildSteps(); bindMemo();
+  // Sicherung
+  buildSicherung();
+  // Startphase sichtbar
+  state.visited.start=true; save();
+  updateProgress();
+}
+if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded",init); } else { init(); }
+
+})();
+</script>
+</body>
+</html>
